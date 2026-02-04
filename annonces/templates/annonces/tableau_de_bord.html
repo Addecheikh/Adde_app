@@ -1,0 +1,740 @@
+{% extends "base.html" %}
+{% block title %}Tableau de Bord | SGRH{% endblock %}
+
+{% block page_title %}
+    Tableau de Bord des Réclamations
+{% endblock %}
+
+{% block content %}
+<div class="dashboard-content">
+
+    <!-- Cartes de Statistiques -->
+    <div class="stats-grid">
+        <div class="stat-card total">
+            <div class="icon"><i class="fas fa-file-medical"></i></div>
+            <div>
+                <h3>{{ nombre_total }}</h3>
+                <p>Total de Réclamations</p>
+            </div>
+        </div>
+
+        <div class="stat-card open">
+            <div class="icon"><i class="fas fa-exclamation-triangle"></i></div>
+            <div>
+                <h3 style="color: #dc3545;">{{ nombre_ouvertes }}</h3>
+                <p>Réclamations Ouvertes</p>
+            </div>
+        </div>
+
+        <div class="stat-card progress">
+            <div class="icon"><i class="fas fa-hourglass-half"></i></div>
+            <div>
+                <h3 style="color: #ffc107;">{{ nombre_en_cours|default:"0" }}</h3>
+                <p>En cours de traitement</p>
+            </div>
+        </div>
+
+        <div class="stat-card closed">
+            <div class="icon"><i class="fas fa-check-circle"></i></div>
+            <div>
+                <h3 style="color: #28a745;">{{ nombre_cloturees|default:"0" }}</h3>
+                <p>Réclamations Clôturées</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Section de Filtrage et Recherche -->
+    <div class="filter-section">
+        <h2 style="margin: 0 0 20px; color: var(--text); font-size: 20px;">
+            <i class="fas fa-filter"></i> Rechercher et Filtrer
+        </h2>
+        
+        <form method="GET" action="" class="filter-form">
+            <div class="filter-grid">
+                <!-- Recherche par mot-clé -->
+                <div class="filter-group">
+                    <label for="search">
+                        <i class="fas fa-search"></i> Recherche
+                    </label>
+                    <input 
+                        type="text" 
+                        id="search" 
+                        name="search" 
+                        placeholder="ID, titre, patient..."
+                        value="{{ request.GET.search }}"
+                        class="filter-input"
+                    >
+                </div>
+
+                <!-- Filtre par Statut -->
+                <div class="filter-group">
+                    <label for="statut">
+                        <i class="fas fa-flag"></i> Statut
+                    </label>
+                    <select id="statut" name="statut" class="filter-select">
+                        <option value="">Tous les statuts</option>
+                        <option value="OUVERTE" {% if request.GET.statut == 'OUVERTE' %}selected{% endif %}>Ouverte</option>
+                        <option value="EN_COURS" {% if request.GET.statut == 'EN_COURS' %}selected{% endif %}>En cours</option>
+                        <option value="CLOTUREE" {% if request.GET.statut == 'CLOTUREE' %}selected{% endif %}>Clôturée</option>
+                        <option value="REJETEE" {% if request.GET.statut == 'REJETEE' %}selected{% endif %}>Rejetée</option>
+                    </select>
+                </div>
+
+                <!-- Filtre par Priorité -->
+                <div class="filter-group">
+                    <label for="priorite">
+                        <i class="fas fa-exclamation-circle"></i> Priorité
+                    </label>
+                    <select id="priorite" name="priorite" class="filter-select">
+                        <option value="">Toutes les priorités</option>
+                        <option value="urgente" {% if request.GET.priorite == 'urgente' %}selected{% endif %}>Urgente</option>
+                        <option value="normale" {% if request.GET.priorite == 'normale' %}selected{% endif %}>Normale</option>
+                        <option value="basse" {% if request.GET.priorite == 'basse' %}selected{% endif %}>Basse</option>
+                    </select>
+                </div>
+
+                <!-- Filtre par Type -->
+                <div class="filter-group">
+                    <label for="type">
+                        <i class="fas fa-tag"></i> Type
+                    </label>
+                    <select id="type" name="type" class="filter-select">
+                        <option value="">Tous les types</option>
+                        <option value="medicale" {% if request.GET.type == 'medicale' %}selected{% endif %}>Médicale</option>
+                        <option value="administrative" {% if request.GET.type == 'administrative' %}selected{% endif %}>Administrative</option>
+                        <option value="technique" {% if request.GET.type == 'technique' %}selected{% endif %}>Technique</option>
+                        <option value="autre" {% if request.GET.type == 'autre' %}selected{% endif %}>Autre</option>
+                    </select>
+                </div>
+
+                <!-- Filtre par Département -->
+                <div class="filter-group">
+                    <label for="departement">
+                        <i class="fas fa-building"></i> Département
+                    </label>
+                    <select id="departement" name="departement" class="filter-select">
+                        <option value="">Tous les départements</option>
+                        {% for dept in departements %}
+                        <option value="{{ dept.id }}" {% if request.GET.departement == dept.id|stringformat:"s" %}selected{% endif %}>
+                            {{ dept.nom_departement }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <!-- Filtre par Date -->
+                <div class="filter-group">
+                    <label for="date_debut">
+                        <i class="fas fa-calendar"></i> Date de début
+                    </label>
+                    <input 
+                        type="date" 
+                        id="date_debut" 
+                        name="date_debut" 
+                        value="{{ request.GET.date_debut }}"
+                        class="filter-input"
+                    >
+                </div>
+
+                <div class="filter-group">
+                    <label for="date_fin">
+                        <i class="fas fa-calendar"></i> Date de fin
+                    </label>
+                    <input 
+                        type="date" 
+                        id="date_fin" 
+                        name="date_fin" 
+                        value="{{ request.GET.date_fin }}"
+                        class="filter-input"
+                    >
+                </div>
+
+                <!-- Boutons d'action -->
+                <div class="filter-group filter-actions">
+                    <button type="submit" class="btn-filter">
+                        <i class="fas fa-search"></i> Rechercher
+                    </button>
+                    <a href="{{ request.path }}" class="btn-reset">
+                        <i class="fas fa-undo"></i> Réinitialiser
+                    </a>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <!-- Tableau des Réclamations -->
+    <div class="table-container">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+            <h2 style="margin: 0; color: var(--text); font-size: 20px;">
+                <i class="fas fa-table"></i> Dernières Réclamations
+                {% if request.GET.search or request.GET.statut or request.GET.priorite %}
+                    <span style="color: var(--primary); font-size: 14px;">(Filtrées)</span>
+                {% endif %}
+            </h2>
+            <span style="color: var(--text-light); font-size: 14px;">
+                {% if reclamations.paginator %}
+                    {{ reclamations.paginator.count }} résultat(s)
+                {% else %}
+                    {{ reclamations|length }} résultat(s)
+                {% endif %}
+            </span>
+        </div>
+
+        <div class="table-wrapper">
+            <table class="modern-table">
+                <thead>
+                    <tr>
+                        <th style="width: 60px;">ID</th>
+                        <th style="width: 100px;">Priorité</th>
+                        <th style="min-width: 200px;">Titre</th>
+                        <th style="width: 120px;">Statut</th>
+                        <th style="width: 140px;">Type</th>
+                        <th style="width: 110px;">Date</th>
+                        <th style="min-width: 180px;">Patient</th>
+                        <th style="width: 100px;">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for reclamation in reclamations %}
+                    <tr>
+                        <td><strong>#{{ reclamation.id }}</strong></td>
+                        <td>
+                            <span class="tag priority priority-{{ reclamation.priorite|lower }}">
+                                {{ reclamation.get_priorite_display }}
+                            </span>
+                        </td>
+                        <td>
+                            <div class="title-cell">
+                                <strong>{{ reclamation.titre|truncatechars:50 }}</strong>
+                            </div>
+                        </td>
+                        <td>
+                            <span class="tag status status-{{ reclamation.statut|lower }}">
+                                {{ reclamation.get_statut_display }}
+                            </span>
+                        </td>
+                        <td>
+                            <span class="type-badge">
+                                <i class="fas fa-tag"></i>
+                                {{ reclamation.get_type_reclamation_display }}
+                            </span>
+                        </td>
+                        <td style="white-space: nowrap;">{{ reclamation.date_soumission|date:"d/m/Y" }}</td>
+                        <td>
+                            <div class="patient-info">
+                                <strong>{{ reclamation.patient.nom }} {{ reclamation.patient.prenom }}</strong>
+                                <small>{{ reclamation.patient.email|truncatechars:25 }}</small>
+                            </div>
+                        </td>
+                        <td>
+                            <a href="{% url 'gerer_reclamation' pk=reclamation.pk %}" class="action-btn" title="Voir les détails">
+                                <i class="fas fa-eye"></i>
+                            </a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="8" style="text-align: center; padding: 50px; color: #64748b;">
+                            <i class="fas fa-inbox" style="font-size: 48px; color: #cbd5e1; margin-bottom: 16px; display: block;"></i>
+                            <p style="font-size: 16px; margin: 0;">
+                                {% if request.GET.search or request.GET.statut %}
+                                    Aucune réclamation ne correspond à vos critères de recherche.
+                                {% else %}
+                                    Aucune réclamation pour le moment.<br>
+                                    <a href="{% url 'soumettre_reclamation' %}" style="color: var(--primary);">Soumettre la première</a>
+                                {% endif %}
+                            </p>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+
+            <!-- PAGINATION -->
+            {% if reclamations.has_other_pages %}
+            <div class="pagination-container">
+                <div class="pagination-info">
+                    Affichage de {{ reclamations.start_index }} à {{ reclamations.end_index }} sur {{ reclamations.paginator.count }} résultat(s)
+                </div>
+                
+                <div class="pagination">
+                    {% if reclamations.has_previous %}
+                        <a href="?page=1{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}" class="page-link" title="Première page">
+                            <i class="fas fa-angle-double-left"></i>
+                        </a>
+                        <a href="?page={{ reclamations.previous_page_number }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}" class="page-link" title="Page précédente">
+                            <i class="fas fa-angle-left"></i>
+                        </a>
+                    {% else %}
+                        <span class="page-link disabled">
+                            <i class="fas fa-angle-double-left"></i>
+                        </span>
+                        <span class="page-link disabled">
+                            <i class="fas fa-angle-left"></i>
+                        </span>
+                    {% endif %}
+
+                    {% for num in reclamations.paginator.page_range %}
+                        {% if reclamations.number == num %}
+                            <span class="page-link active">{{ num }}</span>
+                        {% elif num > reclamations.number|add:'-3' and num < reclamations.number|add:'3' %}
+                            <a href="?page={{ num }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}" class="page-link">{{ num }}</a>
+                        {% endif %}
+                    {% endfor %}
+
+                    {% if reclamations.has_next %}
+                        <a href="?page={{ reclamations.next_page_number }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}" class="page-link" title="Page suivante">
+                            <i class="fas fa-angle-right"></i>
+                        </a>
+                        <a href="?page={{ reclamations.paginator.num_pages }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}" class="page-link" title="Dernière page">
+                            <i class="fas fa-angle-double-right"></i>
+                        </a>
+                    {% else %}
+                        <span class="page-link disabled">
+                            <i class="fas fa-angle-right"></i>
+                        </span>
+                        <span class="page-link disabled">
+                            <i class="fas fa-angle-double-right"></i>
+                        </span>
+                    {% endif %}
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Styles spécifiques à cette page -->
+<style>
+    .btn-primary {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        padding: 12px 24px;
+        background: var(--primary);
+        color: white;
+        border-radius: 12px;
+        text-decoration: none;
+        font-weight: 600;
+        box-shadow: var(--shadow);
+        transition: all 0.3s;
+    }
+    .btn-primary:hover {
+        background: var(--primary-dark);
+        transform: translateY(-2px);
+        box-shadow: var(--shadow-hover);
+    }
+
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        gap: 24px;
+        margin-bottom: 40px;
+    }
+    .stat-card {
+        background: white;
+        padding: 24px;
+        border-radius: 16px;
+        box-shadow: var(--shadow);
+        display: flex;
+        align-items: center;
+        gap: 20px;
+        transition: all 0.3s;
+        border: 1px solid var(--border);
+    }
+    .stat-card:hover {
+        transform: translateY(-6px);
+        box-shadow: var(--shadow-hover);
+    }
+    .stat-card .icon {
+        width: 64px; height: 64px;
+        border-radius: 16px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 28px;
+        color: white;
+    }
+    .total .icon { background: #0ea5e9; }
+    .open .icon { background: #ef4444; }
+    .progress .icon { background: #f59e0b; }
+    .closed .icon { background: #10b981; }
+
+    .stat-card h3 {
+        margin: 0;
+        font-size: 2em;
+        font-weight: 700;
+    }
+    .stat-card p {
+        margin: 4px 0 0;
+        color: var(--text-light);
+        font-size: 0.95em;
+    }
+
+    /* Section de Filtrage */
+    .filter-section {
+        background: white;
+        border-radius: 16px;
+        padding: 24px;
+        box-shadow: var(--shadow);
+        margin-bottom: 30px;
+        border: 1px solid var(--border);
+    }
+
+    .filter-form {
+        margin-top: 20px;
+    }
+
+    .filter-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 20px;
+        align-items: end;
+    }
+
+    .filter-group {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .filter-group label {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--text);
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .filter-group label i {
+        color: var(--primary);
+        font-size: 12px;
+    }
+
+    .filter-input,
+    .filter-select {
+        padding: 10px 14px;
+        border: 2px solid #e2e8f0;
+        border-radius: 8px;
+        font-size: 14px;
+        transition: all 0.2s;
+        background: white;
+        color: var(--text);
+    }
+
+    .filter-input:focus,
+    .filter-select:focus {
+        outline: none;
+        border-color: var(--primary);
+        box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.1);
+    }
+
+    .filter-actions {
+        display: flex;
+        gap: 10px;
+    }
+
+    .btn-filter,
+    .btn-reset {
+        flex: 1;
+        padding: 10px 20px;
+        border-radius: 8px;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        text-decoration: none;
+        border: none;
+    }
+
+    .btn-filter {
+        background: var(--primary);
+        color: white;
+    }
+
+    .btn-filter:hover {
+        background: var(--primary-dark);
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(14, 165, 233, 0.3);
+    }
+
+    .btn-reset {
+        background: #f1f5f9;
+        color: #64748b;
+    }
+
+    .btn-reset:hover {
+        background: #e2e8f0;
+        color: #475569;
+    }
+
+    /* Tableau */
+    .table-container {
+        background: white;
+        border-radius: 16px;
+        padding: 24px;
+        box-shadow: var(--shadow);
+        overflow: hidden;
+    }
+    
+    .table-wrapper {
+        overflow-x: auto;
+        border-radius: 12px;
+        margin-bottom: 0;
+    }
+    
+    .modern-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 14px;
+        table-layout: auto;
+    }
+    
+    .modern-table th {
+        background: linear-gradient(135deg, #164e63, #0c4a6e);
+        color: white;
+        padding: 14px 12px;
+        text-align: left;
+        font-weight: 600;
+        text-transform: uppercase;
+        font-size: 11px;
+        letter-spacing: 0.5px;
+        white-space: nowrap;
+        position: sticky;
+        top: 0;
+        z-index: 10;
+    }
+    
+    .modern-table td {
+        padding: 14px 12px;
+        border-bottom: 1px solid #e2e8f0;
+        vertical-align: middle;
+    }
+    
+    .modern-table tbody tr {
+        transition: all 0.2s;
+    }
+    
+    .modern-table tbody tr:hover {
+        background-color: #f0fdf4;
+        transform: scale(1.01);
+    }
+
+    /* Cellules spécifiques */
+    .title-cell {
+        max-width: 250px;
+    }
+
+    .title-cell strong {
+        color: var(--text);
+        font-size: 14px;
+        line-height: 1.4;
+    }
+
+    .type-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 13px;
+        color: var(--text);
+    }
+
+    .type-badge i {
+        color: var(--primary);
+        font-size: 11px;
+    }
+
+    /* Information Patient */
+    .patient-info {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    .patient-info strong {
+        color: var(--text);
+        font-size: 13px;
+        font-weight: 600;
+    }
+
+    .patient-info small {
+        color: var(--text-light);
+        font-size: 11px;
+    }
+
+    /* Tags de statut et priorité */
+    .tag {
+        padding: 5px 10px;
+        border-radius: 20px;
+        font-size: 10px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        display: inline-block;
+        white-space: nowrap;
+    }
+    
+    /* Statuts */
+    .status-OUVERTE, .status-ouverte { background: #fee2e2; color: #991b1b; }
+    .status-EN_COURS, .status-en_cours { background: #fef9c3; color: #92400e; }
+    .status-CLOTUREE, .status-cloturee { background: #dcfce7; color: #166534; }
+    .status-REJETEE, .status-rejetee { background: #e5e7eb; color: #374151; }
+
+    /* Priorités */
+    .priority-urgente {
+        background: #fee2e2; 
+        color: #991b1b; 
+        border: 2px solid #ef4444;
+        animation: pulse 2s infinite;
+    }
+    .priority-normale { background: #dbeafe; color: #1e40af; }
+    .priority-basse { background: #d1fae5; color: #065f46; }
+
+    @keyframes pulse {
+        0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4); }
+        70% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+        100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+    }
+
+    .action-btn {
+        background: var(--primary);
+        color: white;
+        padding: 8px 12px;
+        border-radius: 8px;
+        text-decoration: none;
+        font-size: 13px;
+        font-weight: 600;
+        transition: all 0.2s;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        white-space: nowrap;
+    }
+    
+    .action-btn:hover {
+        background: var(--primary-dark);
+        transform: scale(1.05);
+        box-shadow: 0 4px 8px rgba(14, 165, 233, 0.3);
+    }
+
+    /* PAGINATION */
+    .pagination-container {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-top: 30px;
+        padding-top: 20px;
+        border-top: 2px solid #e2e8f0;
+        flex-wrap: wrap;
+        gap: 15px;
+    }
+
+    .pagination-info {
+        color: var(--text-light);
+        font-size: 14px;
+        font-weight: 500;
+    }
+
+    .pagination {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        flex-wrap: wrap;
+    }
+
+    .page-link {
+        padding: 8px 14px;
+        border: 2px solid #e2e8f0;
+        border-radius: 8px;
+        color: var(--text);
+        text-decoration: none;
+        font-weight: 600;
+        font-size: 14px;
+        transition: all 0.2s;
+        background: white;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 40px;
+        cursor: pointer;
+    }
+
+    .page-link:hover:not(.disabled):not(.active) {
+        background: var(--primary);
+        color: white;
+        border-color: var(--primary);
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(14, 165, 233, 0.3);
+    }
+
+    .page-link.active {
+        background: var(--primary);
+        color: white;
+        border-color: var(--primary);
+        cursor: default;
+        font-weight: 700;
+        box-shadow: 0 4px 12px rgba(14, 165, 233, 0.2);
+    }
+
+    .page-link.disabled {
+        color: #cbd5e1;
+        cursor: not-allowed;
+        border-color: #f1f5f9;
+        background: #f8fafc;
+    }
+
+    .page-link i {
+        font-size: 12px;
+    }
+
+    /* RESPONSIVE */
+    @media (max-width: 768px) {
+        .stats-grid { 
+            grid-template-columns: 1fr; 
+        }
+        
+        .filter-grid { 
+            grid-template-columns: 1fr; 
+        }
+        
+        .filter-actions { 
+            flex-direction: column; 
+        }
+        
+        .modern-table {
+            font-size: 12px;
+        }
+        
+        .modern-table th,
+        .modern-table td {
+            padding: 10px 8px;
+        }
+        
+        .pagination-container {
+            flex-direction: column;
+            gap: 15px;
+            align-items: stretch;
+        }
+        
+        .pagination-info {
+            text-align: center;
+        }
+        
+        .pagination {
+            justify-content: center;
+        }
+        
+        .page-link {
+            padding: 6px 10px;
+            min-width: 35px;
+            font-size: 13px;
+        }
+    }
+</style>
+{% endblock %}

@@ -1,0 +1,1152 @@
+{% extends "base.html" %}
+{% block title %}Gestion des Réclamations | SGRH{% endblock %}
+
+{% block page_title %}
+    <i class="fas fa-file-medical"></i> Gestion des Réclamations
+{% endblock %}
+
+{% block content %}
+<div class="reclamations-page">
+    
+    <!-- En-tête avec statistiques rapides -->
+    <div class="header-stats">
+        <div class="stat-box total">
+            <div class="stat-icon">
+                <i class="fas fa-clipboard-list"></i>
+            </div>
+            <div class="stat-info">
+                <h3>{{ total_reclamations|default:"0" }}</h3>
+                <p>Total</p>
+            </div>
+        </div>
+        
+        <div class="stat-box urgent">
+            <div class="stat-icon">
+                <i class="fas fa-exclamation-circle"></i>
+            </div>
+            <div class="stat-info">
+                <h3>{{ urgentes|default:"0" }}</h3>
+                <p>Urgentes</p>
+            </div>
+        </div>
+        
+        <div class="stat-box progress">
+            <div class="stat-icon">
+                <i class="fas fa-spinner"></i>
+            </div>
+            <div class="stat-info">
+                <h3>{{ en_cours|default:"0" }}</h3>
+                <p>En cours</p>
+            </div>
+        </div>
+        
+        <div class="stat-box completed">
+            <div class="stat-icon">
+                <i class="fas fa-check-circle"></i>
+            </div>
+            <div class="stat-info">
+                <h3>{{ cloturees|default:"0" }}</h3>
+                <p>Clôturées</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Section de filtrage avancé -->
+    <div class="filters-card">
+        <div class="filters-header">
+            <h3><i class="fas fa-filter"></i> Filtres Avancés</h3>
+            <button class="btn-toggle-filters" onclick="toggleFilters()">
+                <i class="fas fa-chevron-down"></i>
+            </button>
+        </div>
+        
+        <form method="GET" action="" class="filters-form" id="filtersForm">
+            <div class="filters-grid">
+                <!-- Recherche globale -->
+                <div class="filter-item full-width">
+                    <label><i class="fas fa-search"></i> Recherche globale</label>
+                    <input 
+                        type="text" 
+                        name="search" 
+                        placeholder="ID, titre, patient, département..."
+                        value="{{ request.GET.search }}"
+                        class="filter-input"
+                    >
+                </div>
+
+                <!-- Statut -->
+                <div class="filter-item">
+                    <label><i class="fas fa-flag"></i> Statut</label>
+                    <select name="statut" class="filter-select">
+                        <option value="">Tous les statuts</option>
+                        <option value="ouverte" {% if request.GET.statut == 'ouverte' %}selected{% endif %}>Ouverte</option>
+                        <option value="en_cours" {% if request.GET.statut == 'en_cours' %}selected{% endif %}>En cours</option>
+                        <option value="cloturee" {% if request.GET.statut == 'cloturee' %}selected{% endif %}>Clôturée</option>
+                        <option value="rejetee" {% if request.GET.statut == 'rejetee' %}selected{% endif %}>Rejetée</option>
+                    </select>
+                </div>
+
+                <!-- Priorité -->
+                <div class="filter-item">
+                    <label><i class="fas fa-exclamation-triangle"></i> Priorité</label>
+                    <select name="priorite" class="filter-select">
+                        <option value="">Toutes</option>
+                        <option value="urgente" {% if request.GET.priorite == 'urgente' %}selected{% endif %}>Urgente</option>
+                        <option value="normale" {% if request.GET.priorite == 'normale' %}selected{% endif %}>Normale</option>
+                        <option value="basse" {% if request.GET.priorite == 'basse' %}selected{% endif %}>Basse</option>
+                    </select>
+                </div>
+
+                <!-- Type -->
+                <div class="filter-item">
+                    <label><i class="fas fa-tag"></i> Type</label>
+                    <select name="type" class="filter-select">
+                        <option value="">Tous les types</option>
+                        <option value="medicale" {% if request.GET.type == 'medicale' %}selected{% endif %}>Médicale</option>
+                        <option value="administrative" {% if request.GET.type == 'administrative' %}selected{% endif %}>Administrative</option>
+                        <option value="technique" {% if request.GET.type == 'technique' %}selected{% endif %}>Technique</option>
+                        <option value="autre" {% if request.GET.type == 'autre' %}selected{% endif %}>Autre</option>
+                    </select>
+                </div>
+
+                <!-- Département -->
+                <div class="filter-item">
+                    <label><i class="fas fa-building"></i> Département</label>
+                    <select name="departement" class="filter-select">
+                        <option value="">Tous</option>
+                        {% for dept in departements %}
+                        <option value="{{ dept.id }}" {% if request.GET.departement == dept.id|stringformat:"s" %}selected{% endif %}>
+                            {{ dept.nom_departement }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <!-- Date de début -->
+                <div class="filter-item">
+                    <label><i class="fas fa-calendar-alt"></i> Du</label>
+                    <input 
+                        type="date" 
+                        name="date_debut" 
+                        value="{{ request.GET.date_debut }}"
+                        class="filter-input"
+                    >
+                </div>
+
+                <!-- Date de fin -->
+                <div class="filter-item">
+                    <label><i class="fas fa-calendar-alt"></i> Au</label>
+                    <input 
+                        type="date" 
+                        name="date_fin" 
+                        value="{{ request.GET.date_fin }}"
+                        class="filter-input"
+                    >
+                </div>
+
+                <!-- Boutons d'action -->
+                <div class="filter-item filter-actions">
+                    <button type="submit" class="btn-primary">
+                        <i class="fas fa-search"></i> Rechercher
+                    </button>
+                    <a href="{% url 'liste_reclamations' %}" class="btn-secondary">
+                        <i class="fas fa-redo"></i> Réinitialiser
+                    </a>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <!-- Actions en masse -->
+    <div class="bulk-actions">
+        <div class="bulk-left">
+            <label class="checkbox-container">
+                <input type="checkbox" id="selectAll" onclick="toggleSelectAll()">
+                <span>Tout sélectionner</span>
+            </label>
+            <span class="selected-count" id="selectedCount">0 sélectionné(s)</span>
+        </div>
+        <div class="bulk-right">
+            <button class="btn-bulk" onclick="bulkAction('assign')">
+                <i class="fas fa-user-plus"></i> Assigner
+            </button>
+            <button class="btn-bulk" onclick="bulkAction('priority')">
+                <i class="fas fa-flag"></i> Changer priorité
+            </button>
+            <button class="btn-bulk danger" onclick="bulkAction('delete')">
+                <i class="fas fa-trash"></i> Supprimer
+            </button>
+            <button class="btn-export">
+                <i class="fas fa-file-excel"></i> Exporter
+            </button>
+        </div>
+    </div>
+
+    <!-- Tableau principal -->
+    <div class="table-card">
+        <div class="table-header">
+            <h3>
+                <i class="fas fa-list"></i> 
+                Liste des Réclamations
+                <span class="count-badge">{{ reclamations.count }} résultat(s)</span>
+            </h3>
+            <div class="table-controls">
+                <div class="view-toggle">
+                    <button class="view-btn active" data-view="table">
+                        <i class="fas fa-table"></i>
+                    </button>
+                    <button class="view-btn" data-view="grid">
+                        <i class="fas fa-th"></i>
+                    </button>
+                </div>
+                <select class="sort-select" onchange="sortTable(this.value)">
+                    <option value="">Trier par...</option>
+                    <option value="date_desc">Date (Plus récent)</option>
+                    <option value="date_asc">Date (Plus ancien)</option>
+                    <option value="priority_desc">Priorité (Haute → Basse)</option>
+                    <option value="priority_asc">Priorité (Basse → Haute)</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="table-wrapper">
+            <table class="reclamations-table" id="reclamationsTable">
+                <thead>
+                    <tr>
+                        <th width="40"><input type="checkbox" onclick="toggleSelectAll()"></th>
+                        <th width="80">ID</th>
+                        <th width="100">Priorité</th>
+                        <th>Titre</th>
+                        <th width="120">Statut</th>
+                        <th width="150">Département</th>
+                        <th width="120">Type</th>
+                        <th width="180">Patient</th>
+                        <th width="140">Date</th>
+                        <th width="150">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for reclamation in reclamations %}
+                    <tr class="table-row" data-id="{{ reclamation.id }}">
+                        <td>
+                            <input type="checkbox" class="row-checkbox" value="{{ reclamation.id }}">
+                        </td>
+                        <td>
+                            <strong class="rec-id">#{{ reclamation.id }}</strong>
+                        </td>
+                        <td>
+                            <span class="priority-badge priority-{{ reclamation.priorite|lower }}">
+                                <i class="fas fa-circle"></i>
+                                {{ reclamation.get_priorite_display }}
+                            </span>
+                        </td>
+                        <td>
+                            <div class="title-cell">
+                                <strong>{{ reclamation.titre|truncatewords:10 }}</strong>
+                                {% if reclamation.description %}
+                                <small>{{ reclamation.description|truncatewords:15 }}</small>
+                                {% endif %}
+                            </div>
+                        </td>
+                        <td>
+                            <span class="status-badge status-{{ reclamation.statut|lower }}">
+                                {{ reclamation.get_statut_display }}
+                            </span>
+                        </td>
+                        <td>
+                            <div class="dept-cell">
+                                <i class="fas fa-building"></i>
+                                {{ reclamation.departement_cible.nom_departement|default:"Non assigné" }}
+                            </div>
+                        </td>
+                        <td>
+                            <span class="type-badge">
+                                {{ reclamation.get_type_reclamation_display }}
+                            </span>
+                        </td>
+                        <td>
+                            <div class="patient-cell">
+                                <strong>{{ reclamation.patient.nom }} {{ reclamation.patient.prenom }}</strong>
+                                <small>{{ reclamation.patient.email }}</small>
+                            </div>
+                        </td>
+                        <td>
+                            <div class="date-cell">
+                                <i class="fas fa-calendar"></i>
+                                {{ reclamation.date_soumission|date:"d/m/Y" }}
+                                <small>{{ reclamation.date_soumission|date:"H:i" }}</small>
+                            </div>
+                        </td>
+                        <td>
+                            <div class="action-buttons">
+                                <a href="{% url 'gerer_reclamation' pk=reclamation.pk %}" 
+                                   class="btn-action view" 
+                                   title="Voir détails">
+                                    <i class="fas fa-eye"></i>
+                                </a>
+                                <button class="btn-action edit" 
+                                        onclick="editReclamation({{ reclamation.id }})"
+                                        title="Modifier">
+                                    <i class="fas fa-edit"></i>
+                                </button>
+                                <button class="btn-action delete" 
+                                        onclick="deleteReclamation({{ reclamation.id }})"
+                                        title="Supprimer">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="10" class="empty-state">
+                            <div class="empty-content">
+                                <i class="fas fa-inbox"></i>
+                                <h3>Aucune réclamation trouvée</h3>
+                                <p>
+                                    {% if request.GET.search or request.GET.statut %}
+                                        Aucun résultat ne correspond à vos critères de recherche.
+                                    {% else %}
+                                        Commencez par soumettre une nouvelle réclamation.
+                                    {% endif %}
+                                </p>
+                                <a href="{% url 'soumettre_reclamation' %}" class="btn-primary">
+                                    <i class="fas fa-plus"></i> Nouvelle réclamation
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination -->
+        {% if reclamations.has_other_pages %}
+        <div class="pagination">
+            <div class="pagination-info">
+                Affichage de {{ reclamations.start_index }} à {{ reclamations.end_index }} 
+                sur {{ reclamations.paginator.count }} réclamations
+            </div>
+            <div class="pagination-controls">
+                {% if reclamations.has_previous %}
+                <a href="?page=1" class="page-btn">
+                    <i class="fas fa-angle-double-left"></i>
+                </a>
+                <a href="?page={{ reclamations.previous_page_number }}" class="page-btn">
+                    <i class="fas fa-angle-left"></i>
+                </a>
+                {% endif %}
+
+                <span class="page-current">
+                    Page {{ reclamations.number }} / {{ reclamations.paginator.num_pages }}
+                </span>
+
+                {% if reclamations.has_next %}
+                <a href="?page={{ reclamations.next_page_number }}" class="page-btn">
+                    <i class="fas fa-angle-right"></i>
+                </a>
+                <a href="?page={{ reclamations.paginator.num_pages }}" class="page-btn">
+                    <i class="fas fa-angle-double-right"></i>
+                </a>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Bouton flottant pour nouvelle réclamation -->
+    <a href="{% url 'soumettre_reclamation' %}" class="fab-button" title="Nouvelle réclamation">
+        <i class="fas fa-plus"></i>
+    </a>
+
+</div>
+
+<style>
+    .reclamations-page {
+        display: grid;
+        gap: 24px;
+    }
+
+    /* Statistiques en-tête */
+    .header-stats {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 20px;
+    }
+
+    .stat-box {
+        background: white;
+        border-radius: 16px;
+        padding: 24px;
+        display: flex;
+        align-items: center;
+        gap: 20px;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+        transition: all 0.3s;
+        border-left: 4px solid;
+    }
+
+    .stat-box:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 8px 30px rgba(0,0,0,0.12);
+    }
+
+    .stat-box.total { border-color: #3b82f6; }
+    .stat-box.urgent { border-color: #ef4444; }
+    .stat-box.progress { border-color: #f59e0b; }
+    .stat-box.completed { border-color: #10b981; }
+
+    .stat-icon {
+        width: 60px;
+        height: 60px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 24px;
+        color: white;
+    }
+
+    .stat-box.total .stat-icon { background: linear-gradient(135deg, #3b82f6, #2563eb); }
+    .stat-box.urgent .stat-icon { background: linear-gradient(135deg, #ef4444, #dc2626); }
+    .stat-box.progress .stat-icon { background: linear-gradient(135deg, #f59e0b, #d97706); }
+    .stat-box.completed .stat-icon { background: linear-gradient(135deg, #10b981, #059669); }
+
+    .stat-info h3 {
+        margin: 0;
+        font-size: 28px;
+        font-weight: 700;
+        color: var(--text);
+    }
+
+    .stat-info p {
+        margin: 4px 0 0;
+        font-size: 14px;
+        color: var(--text-light);
+    }
+
+    /* Filtres */
+    .filters-card {
+        background: white;
+        border-radius: 16px;
+        padding: 24px;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+    }
+
+    .filters-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 20px;
+        padding-bottom: 16px;
+        border-bottom: 2px solid #f1f5f9;
+    }
+
+    .filters-header h3 {
+        margin: 0;
+        font-size: 18px;
+        color: var(--text);
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .btn-toggle-filters {
+        background: #f1f5f9;
+        border: none;
+        padding: 8px 12px;
+        border-radius: 8px;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+
+    .btn-toggle-filters:hover {
+        background: #e2e8f0;
+    }
+
+    .filters-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 16px;
+    }
+
+    .filter-item {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .filter-item.full-width {
+        grid-column: 1 / -1;
+    }
+
+    .filter-item label {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--text);
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .filter-input, .filter-select {
+        padding: 10px 14px;
+        border: 2px solid #e2e8f0;
+        border-radius: 8px;
+        font-size: 14px;
+        transition: all 0.2s;
+    }
+
+    .filter-input:focus, .filter-select:focus {
+        outline: none;
+        border-color: var(--primary);
+        box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.1);
+    }
+
+    .filter-actions {
+        display: flex;
+        gap: 10px;
+        align-items: flex-end;
+    }
+
+    /* Actions en masse */
+    .bulk-actions {
+        background: white;
+        border-radius: 16px;
+        padding: 16px 24px;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .bulk-left {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+    }
+
+    .checkbox-container {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        cursor: pointer;
+        font-weight: 500;
+    }
+
+    .selected-count {
+        color: var(--primary);
+        font-weight: 600;
+        font-size: 14px;
+    }
+
+    .bulk-right {
+        display: flex;
+        gap: 10px;
+    }
+
+    .btn-bulk, .btn-export {
+        padding: 8px 16px;
+        border: 2px solid #e2e8f0;
+        border-radius: 8px;
+        background: white;
+        color: var(--text);
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .btn-bulk:hover, .btn-export:hover {
+        background: #f8fafc;
+        border-color: var(--primary);
+        color: var(--primary);
+    }
+
+    .btn-bulk.danger:hover {
+        background: #fef2f2;
+        border-color: #ef4444;
+        color: #ef4444;
+    }
+
+    /* Tableau */
+    .table-card {
+        background: white;
+        border-radius: 16px;
+        padding: 24px;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+    }
+
+    .table-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 20px;
+        padding-bottom: 16px;
+        border-bottom: 2px solid #f1f5f9;
+    }
+
+    .table-header h3 {
+        margin: 0;
+        font-size: 18px;
+        color: var(--text);
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .count-badge {
+        background: #f1f5f9;
+        padding: 4px 12px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--text-light);
+    }
+
+    .table-controls {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+    }
+
+    .view-toggle {
+        display: flex;
+        gap: 4px;
+        background: #f1f5f9;
+        padding: 4px;
+        border-radius: 8px;
+    }
+
+    .view-btn {
+        padding: 8px 12px;
+        border: none;
+        background: transparent;
+        border-radius: 6px;
+        cursor: pointer;
+        transition: all 0.2s;
+        color: var(--text-light);
+    }
+
+    .view-btn.active {
+        background: white;
+        color: var(--primary);
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+
+    .sort-select {
+        padding: 8px 14px;
+        border: 2px solid #e2e8f0;
+        border-radius: 8px;
+        font-size: 13px;
+        cursor: pointer;
+    }
+
+    /* Table */
+    .table-wrapper {
+        overflow-x: auto;
+        margin: 20px 0;
+    }
+
+    .reclamations-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 14px;
+    }
+
+    .reclamations-table thead th {
+        background: linear-gradient(135deg, #164e63, #0c4a6e);
+        color: white;
+        padding: 16px 12px;
+        text-align: left;
+        font-weight: 600;
+        font-size: 13px;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .reclamations-table tbody td {
+        padding: 16px 12px;
+        border-bottom: 1px solid #e2e8f0;
+    }
+
+    .table-row:hover {
+        background: #f8fafc;
+    }
+
+    .rec-id {
+        color: var(--primary);
+        font-size: 15px;
+    }
+
+    /* Badges */
+    .priority-badge, .status-badge, .type-badge {
+        padding: 6px 12px;
+        border-radius: 20px;
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .priority-urgente {
+        background: #fee2e2;
+        color: #991b1b;
+        border: 2px solid #ef4444;
+        animation: pulse-red 2s infinite;
+    }
+
+    .priority-normale {
+        background: #dbeafe;
+        color: #1e40af;
+    }
+
+    .priority-basse {
+        background: #d1fae5;
+        color: #065f46;
+    }
+
+    @keyframes pulse-red {
+        0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4); }
+        50% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+    }
+
+    .status-ouverte { background: #fee2e2; color: #991b1b; }
+    .status-en_cours { background: #fef9c3; color: #92400e; }
+    .status-cloturee { background: #dcfce7; color: #166534; }
+    .status-rejetee { background: #e5e7eb; color: #374151; }
+
+    .type-badge {
+        background: #f3f4f6;
+        color: #374151;
+    }
+
+    /* Cellules personnalisées */
+    .title-cell strong {
+        display: block;
+        margin-bottom: 4px;
+        color: var(--text);
+    }
+
+    .title-cell small {
+        display: block;
+        color: var(--text-light);
+        font-size: 12px;
+    }
+
+    .dept-cell {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        color: var(--text);
+    }
+
+    .patient-cell strong {
+        display: block;
+        margin-bottom: 2px;
+        color: var(--text);
+    }
+
+    .patient-cell small {
+        display: block;
+        color: var(--text-light);
+        font-size: 12px;
+    }
+
+    .date-cell {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+    }
+
+    .date-cell i {
+        color: var(--primary);
+        margin-right: 4px;
+    }
+
+    .date-cell small {
+        color: var(--text-light);
+        font-size: 11px;
+    }
+
+    /* Boutons d'action */
+    .action-buttons {
+        display: flex;
+        gap: 6px;
+    }
+
+    .btn-action {
+        width: 32px;
+        height: 32px;
+        border-radius: 8px;
+        border: none;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.2s;
+        text-decoration: none;
+    }
+
+    .btn-action.view {
+        background: #dbeafe;
+        color: #1e40af;
+    }
+
+    .btn-action.edit {
+        background: #fef3c7;
+        color: #92400e;
+    }
+
+    .btn-action.delete {
+        background: #fee2e2;
+        color: #991b1b;
+    }
+
+    .btn-action:hover {
+        transform: scale(1.1);
+    }
+
+    /* État vide */
+    .empty-state {
+        text-align: center;
+        padding: 60px 20px !important;
+    }
+
+    .empty-content i {
+        font-size: 64px;
+        color: #cbd5e1;
+        margin-bottom: 20px;
+    }
+
+    .empty-content h3 {
+        margin: 0 0 8px;
+        color: var(--text);
+    }
+
+    .empty-content p {
+        margin: 0 0 24px;
+        color: var(--text-light);
+    }
+
+    /* Pagination */
+    .pagination {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-top: 20px;
+        padding-top: 20px;
+        border-top: 1px solid #e2e8f0;
+    }
+
+    .pagination-info {
+        font-size: 14px;
+        color: var(--text-light);
+    }
+
+    .pagination-controls {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+    }
+
+    .page-btn {
+        width: 36px;
+        height: 36px;
+        border: 2px solid #e2e8f0;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--text);
+        text-decoration: none;
+        transition: all 0.2s;
+    }
+
+    .page-btn:hover {
+        background: var(--primary);
+        color: white;
+        border-color: var(--primary);
+    }
+
+    .page-current {
+        padding: 8px 16px;
+        background: #f1f5f9;
+        border-radius: 8px;
+        font-weight: 600;
+        color: var(--text);
+        font-size: 14px;
+    }
+
+    /* Bouton flottant */
+    .fab-button {
+        position: fixed;
+        bottom: 30px;
+        right: 30px;
+        width: 60px;
+        height: 60px;
+        background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+        color: white;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 24px;
+        box-shadow: 0 8px 24px rgba(16, 185, 129, 0.4);
+        cursor: pointer;
+        transition: all 0.3s;
+        text-decoration: none;
+        z-index: 100;
+    }
+
+    .fab-button:hover {
+        transform: scale(1.1) rotate(90deg);
+        box-shadow: 0 12px 32px rgba(16, 185, 129, 0.5);
+    }
+
+    /* Boutons primaires et secondaires */
+    .btn-primary, .btn-secondary {
+        padding: 10px 20px;
+        border-radius: 8px;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s;
+        border: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        text-decoration: none;
+    }
+
+    .btn-primary {
+        background: var(--primary);
+        color: white;
+    }
+
+    .btn-primary:hover {
+        background: var(--primary-dark);
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+    }
+
+    .btn-secondary {
+        background: #f1f5f9;
+        color: var(--text);
+    }
+
+    .btn-secondary:hover {
+        background: #e2e8f0;
+    }
+
+    /* Responsive */
+    @media (max-width: 1200px) {
+        .filters-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+    }
+
+    @media (max-width: 768px) {
+        .header-stats {
+            grid-template-columns: 1fr;
+        }
+
+        .filters-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .bulk-actions {
+            flex-direction: column;
+            gap: 12px;
+            align-items: stretch;
+        }
+
+        .bulk-right {
+            flex-wrap: wrap;
+        }
+
+        .table-header {
+            flex-direction: column;
+            gap: 12px;
+            align-items: stretch;
+        }
+
+        .table-controls {
+            justify-content: space-between;
+        }
+
+        .pagination {
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .reclamations-table {
+            font-size: 12px;
+        }
+
+        .reclamations-table thead th,
+        .reclamations-table tbody td {
+            padding: 10px 8px;
+        }
+    }
+</style>
+
+<script>
+    // Toggle filtres
+    function toggleFilters() {
+        const form = document.querySelector('.filters-form');
+        const btn = document.querySelector('.btn-toggle-filters i');
+        
+        if (form.style.display === 'none') {
+            form.style.display = 'grid';
+            btn.classList.remove('fa-chevron-down');
+            btn.classList.add('fa-chevron-up');
+        } else {
+            form.style.display = 'none';
+            btn.classList.remove('fa-chevron-up');
+            btn.classList.add('fa-chevron-down');
+        }
+    }
+
+    // Sélection multiple
+    function toggleSelectAll() {
+        const selectAll = document.getElementById('selectAll');
+        const checkboxes = document.querySelectorAll('.row-checkbox');
+        
+        checkboxes.forEach(checkbox => {
+            checkbox.checked = selectAll.checked;
+        });
+        
+        updateSelectedCount();
+    }
+
+    // Mise à jour du compteur
+    function updateSelectedCount() {
+        const checkboxes = document.querySelectorAll('.row-checkbox:checked');
+        const count = checkboxes.length;
+        document.getElementById('selectedCount').textContent = count + ' sélectionné(s)';
+    }
+
+    // Écouter les changements de checkbox
+    document.addEventListener('DOMContentLoaded', function() {
+        const checkboxes = document.querySelectorAll('.row-checkbox');
+        checkboxes.forEach(checkbox => {
+            checkbox.addEventListener('change', updateSelectedCount);
+        });
+    });
+
+    // Actions en masse
+    function bulkAction(action) {
+        const selected = document.querySelectorAll('.row-checkbox:checked');
+        
+        if (selected.length === 0) {
+            alert('Veuillez sélectionner au moins une réclamation');
+            return;
+        }
+        
+        const ids = Array.from(selected).map(cb => cb.value);
+        
+        switch(action) {
+            case 'assign':
+                // Logique d'assignation
+                console.log('Assigner les réclamations:', ids);
+                alert('Fonctionnalité d\'assignation à implémenter');
+                break;
+            case 'priority':
+                // Logique de changement de priorité
+                console.log('Changer priorité:', ids);
+                alert('Fonctionnalité de changement de priorité à implémenter');
+                break;
+            case 'delete':
+                if (confirm(`Êtes-vous sûr de vouloir supprimer ${ids.length} réclamation(s) ?`)) {
+                    console.log('Supprimer:', ids);
+                    alert('Fonctionnalité de suppression à implémenter');
+                }
+                break;
+        }
+    }
+
+    // Tri du tableau
+    function sortTable(value) {
+        if (!value) return;
+        
+        // Ajouter le paramètre de tri à l'URL
+        const url = new URL(window.location.href);
+        url.searchParams.set('sort', value);
+        window.location.href = url.toString();
+    }
+
+    // Modifier une réclamation
+    function editReclamation(id) {
+        // Redirection vers la page de modification
+        window.location.href = `/reclamations/modifier/${id}/`;
+    }
+
+    // Supprimer une réclamation
+    function deleteReclamation(id) {
+        if (confirm('Êtes-vous sûr de vouloir supprimer cette réclamation ?')) {
+            // AJAX pour supprimer
+            fetch(`/reclamations/supprimer/${id}/`, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': getCookie('csrftoken'),
+                    'Content-Type': 'application/json'
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    // Supprimer la ligne du tableau
+                    document.querySelector(`tr[data-id="${id}"]`).remove();
+                    alert('Réclamation supprimée avec succès');
+                } else {
+                    alert('Erreur lors de la suppression');
+                }
+            })
+            .catch(error => {
+                console.error('Erreur:', error);
+                alert('Erreur lors de la suppression');
+            });
+        }
+    }
+
+    // Obtenir le cookie CSRF
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+
+    // Toggle entre vue tableau et grille
+    document.addEventListener('DOMContentLoaded', function() {
+        const viewButtons = document.querySelectorAll('.view-btn');
+        
+        viewButtons.forEach(btn => {
+            btn.addEventListener('click', function() {
+                viewButtons.forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                
+                const view = this.dataset.view;
+                // Implémenter le changement de vue ici si nécessaire
+                console.log('Vue changée:', view);
+            });
+        });
+    });
+</script>
+{% endblock %}

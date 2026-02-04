@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Confirmation de Réclamation</title>
+    </head>
+<body>
+
+    <main style="text-align: center; padding: 50px;">
+        <h1 style="color: green;">✅ Réclamation Soumise avec Succès !</h1>
+        
+        <p style="font-size: 1.1em; margin-bottom: 30px;">
+            Merci de nous avoir fait part de votre préoccupation.
+        </p>
+
+        <div style="border: 1px solid #ddd; padding: 20px; display: inline-block; max-width: 600px; text-align: left;">
+            <h2>Prochaines Étapes :</h2>
+            <ul>
+                <li>Un accusé de réception vous sera envoyé par e-mail (`{{ patient.email }}` si l'information était disponible).</li>
+                <li>Votre dossier est enregistré et sera examiné par notre **Agent Qualité** dans les plus brefs délais.</li>
+                <li>Le statut initial de votre réclamation est : **Ouverte**.</li>
+                <li>Nous nous engageons à vous fournir une première réponse sous **48 heures ouvrables**.</li>
+            </ul>
+        </div>
+        
+        <p style="margin-top: 30px;">
+            <a href="{% url 'soumettre_reclamation' %}" style="text-decoration: none; color: #007bff;">Soumettre une autre réclamation</a> | 
+            <a href="/" style="text-decoration: none; color: #6c757d;">Retour à la page d'accueil</a>
+        </p>
+    </main>
+
+</body>
+</html>

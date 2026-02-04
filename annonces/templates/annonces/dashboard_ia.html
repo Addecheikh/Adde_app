@@ -1,0 +1,671 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Dashboard IA | Analyse des Prédictions{% endblock %}
+
+{% block page_title %}🤖 Dashboard d'Analyse IA{% endblock %}
+
+{% block content %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.js"></script>
+
+<style>
+    .ai-header {
+        background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        padding: 30px;
+        border-radius: 16px;
+        color: white;
+        margin-bottom: 30px;
+        box-shadow: 0 8px 30px rgba(16, 185, 129, 0.3);
+    }
+
+    .ai-header h1 {
+        font-size: 2.2em;
+        margin-bottom: 10px;
+        font-weight: 700;
+    }
+
+    .ai-header p {
+        opacity: 0.95;
+        font-size: 1.1em;
+    }
+
+    .action-bar {
+        background: white;
+        padding: 20px;
+        border-radius: 15px;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+        margin-bottom: 30px;
+        display: flex;
+        gap: 15px;
+        align-items: center;
+        flex-wrap: wrap;
+    }
+
+    .btn {
+        padding: 12px 25px;
+        border: none;
+        border-radius: 10px;
+        font-size: 1em;
+        font-weight: 600;
+        cursor: pointer;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .btn-ai-primary {
+        background: linear-gradient(135deg, #10b981, #059669);
+        color: white;
+        box-shadow: 0 4px 15px rgba(16, 185, 129, 0.3);
+    }
+
+    .btn-ai-primary:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 25px rgba(16, 185, 129, 0.4);
+    }
+
+    .btn-ai-secondary {
+        background: #1e293b;
+        color: white;
+    }
+
+    .btn-ai-secondary:hover {
+        background: #0f172a;
+        transform: translateY(-2px);
+    }
+
+    /* Métriques */
+    .metrics-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 20px;
+        margin-bottom: 30px;
+    }
+
+    .metric-card {
+        background: white;
+        padding: 25px;
+        border-radius: 15px;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+        position: relative;
+        overflow: hidden;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        border: 1px solid #e2e8f0;
+    }
+
+    .metric-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 8px 30px rgba(0,0,0,0.12);
+    }
+
+    .metric-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 4px;
+        background: linear-gradient(90deg, #10b981, #059669);
+    }
+
+    .metric-icon {
+        font-size: 2.5em;
+        margin-bottom: 10px;
+    }
+
+    .metric-label {
+        color: #64748b;
+        font-size: 0.9em;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        margin-bottom: 8px;
+        font-weight: 600;
+    }
+
+    .metric-value {
+        font-size: 2.5em;
+        font-weight: bold;
+        background: linear-gradient(135deg, #10b981, #059669);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        margin-bottom: 5px;
+    }
+
+    .metric-description {
+        color: #64748b;
+        font-size: 0.85em;
+    }
+
+    /* Graphiques */
+    .charts-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
+        gap: 25px;
+        margin-bottom: 30px;
+    }
+
+    .chart-card {
+        background: white;
+        padding: 30px;
+        border-radius: 15px;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+        border: 1px solid #e2e8f0;
+        transition: all 0.3s;
+    }
+
+    .chart-card:hover {
+        box-shadow: 0 8px 30px rgba(0,0,0,0.12);
+    }
+
+    .chart-card h2 {
+        color: #1e293b;
+        font-size: 1.4em;
+        margin-bottom: 20px;
+        padding-bottom: 15px;
+        border-bottom: 3px solid #f1f5f9;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 600;
+    }
+
+    .chart-container {
+        position: relative;
+        height: 350px;
+    }
+
+    /* Table des désaccords */
+    .disagreements-section {
+        background: white;
+        padding: 30px;
+        border-radius: 15px;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+        border: 1px solid #e2e8f0;
+    }
+
+    .disagreements-section h2 {
+        color: #1e293b;
+        font-size: 1.4em;
+        margin-bottom: 20px;
+        padding-bottom: 15px;
+        border-bottom: 3px solid #f1f5f9;
+        font-weight: 600;
+    }
+
+    table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    th {
+        background: #f8fafc;
+        padding: 15px;
+        text-align: left;
+        font-weight: 600;
+        color: #1e293b;
+        border-bottom: 2px solid #10b981;
+    }
+
+    td {
+        padding: 15px;
+        border-bottom: 1px solid #f1f5f9;
+        color: #1e293b;
+    }
+
+    tr:hover {
+        background: #f8fafc;
+    }
+
+    .badge {
+        display: inline-block;
+        padding: 5px 12px;
+        border-radius: 20px;
+        font-size: 0.85em;
+        font-weight: 600;
+    }
+
+    .badge-success {
+        background: #d1fae5;
+        color: #065f46;
+    }
+
+    .badge-danger {
+        background: #fee2e2;
+        color: #991b1b;
+    }
+
+    .badge-warning {
+        background: #fef3c7;
+        color: #92400e;
+    }
+
+    .no-data {
+        text-align: center;
+        padding: 80px 20px;
+        background: white;
+        border-radius: 15px;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+    }
+
+    .no-data-icon {
+        font-size: 5em;
+        margin-bottom: 20px;
+    }
+
+    .no-data h2 {
+        color: #1e293b;
+        margin-bottom: 15px;
+        font-size: 1.8em;
+    }
+
+    .no-data p {
+        color: #64748b;
+        font-size: 1.1em;
+    }
+
+    @media (max-width: 768px) {
+        .charts-grid {
+            grid-template-columns: 1fr;
+        }
+        .metrics-grid {
+            grid-template-columns: 1fr;
+        }
+        
+        .ai-header h1 {
+            font-size: 1.6em;
+        }
+        
+        .chart-container {
+            height: 250px;
+        }
+    }
+</style>
+
+<!-- En-tête IA -->
+<div class="ai-header">
+    <h1>🤖 Dashboard d'Analyse IA</h1>
+    <p>Analyse des performances du modèle de Machine Learning</p>
+</div>
+
+<!-- Barre d'actions -->
+<div class="action-bar">
+    <a href="{% url 'entrainer_modele_ia' %}" class="btn btn-ai-primary">
+        🔄 Réentraîner le Modèle
+    </a>
+    <a href="{% url 'tableau_de_bord' %}" class="btn btn-ai-secondary">
+        ← Retour au Tableau de Bord
+    </a>
+</div>
+
+{% if not modele_entraine %}
+    <!-- Message si pas de modèle -->
+    <div class="no-data">
+        <div class="no-data-icon">🤖</div>
+        <h2>{{ message }}</h2>
+        <p style="margin-top: 15px;">Cliquez sur "Réentraîner le Modèle" pour commencer l'analyse intelligente</p>
+    </div>
+{% else %}
+    <!-- Métriques principales -->
+    <div class="metrics-grid">
+        <div class="metric-card">
+            <div class="metric-icon">📊</div>
+            <div class="metric-label">Total Prédictions</div>
+            <div class="metric-value">{{ total_predictions }}</div>
+            <div class="metric-description">Réclamations analysées</div>
+        </div>
+
+        <div class="metric-card">
+            <div class="metric-icon">🎯</div>
+            <div class="metric-label">Accord Type</div>
+            <div class="metric-value">{{ taux_accord_type }}%</div>
+            <div class="metric-description">IA = Décision humaine</div>
+        </div>
+
+        <div class="metric-card">
+            <div class="metric-icon">⚡</div>
+            <div class="metric-label">Accord Priorité</div>
+            <div class="metric-value">{{ taux_accord_priorite }}%</div>
+            <div class="metric-description">IA = Décision humaine</div>
+        </div>
+
+        <div class="metric-card">
+            <div class="metric-icon">🔮</div>
+            <div class="metric-label">Confiance Type</div>
+            <div class="metric-value">{{ confiance_moyenne_type }}%</div>
+            <div class="metric-description">Confiance moyenne</div>
+        </div>
+
+        <div class="metric-card">
+            <div class="metric-icon">💪</div>
+            <div class="metric-label">Confiance Priorité</div>
+            <div class="metric-value">{{ confiance_moyenne_priorite }}%</div>
+            <div class="metric-description">Confiance moyenne</div>
+        </div>
+    </div>
+
+    <!-- Graphiques -->
+    <div class="charts-grid">
+        <!-- Accord/Désaccord Type -->
+        <div class="chart-card">
+            <h2>🎯 Accord IA vs Humain (Type)</h2>
+            <div class="chart-container">
+                <canvas id="accordTypeChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Accord/Désaccord Priorité -->
+        <div class="chart-card">
+            <h2>⚡ Accord IA vs Humain (Priorité)</h2>
+            <div class="chart-container">
+                <canvas id="accordPrioriteChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Comparaison Types IA vs Humain -->
+        <div class="chart-card">
+            <h2>📊 Prédictions Types : IA vs Humain</h2>
+            <div class="chart-container">
+                <canvas id="typesComparisonChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Évolution de la confiance -->
+        <div class="chart-card">
+            <h2>📈 Évolution de la Confiance</h2>
+            <div class="chart-container">
+                <canvas id="confianceChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Top désaccords -->
+    <div class="disagreements-section">
+        <h2>⚠️ Top 10 Désaccords IA vs Humain</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Titre</th>
+                    <th>IA (Type)</th>
+                    <th>Humain (Type)</th>
+                    <th>IA (Priorité)</th>
+                    <th>Humain (Priorité)</th>
+                    <th>Confiance</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for pred in desaccords %}
+                <tr>
+                    <td><strong>#{{ pred.reclamation.id }}</strong></td>
+                    <td>{{ pred.reclamation.titre|truncatewords:5 }}</td>
+                    <td>
+                        {% if pred.accord_type %}
+                            <span class="badge badge-success">{{ pred.type_predit }}</span>
+                        {% else %}
+                            <span class="badge badge-danger">{{ pred.type_predit }}</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ pred.type_reel }}</td>
+                    <td>
+                        {% if pred.accord_priorite %}
+                            <span class="badge badge-success">{{ pred.priorite_predite }}</span>
+                        {% else %}
+                            <span class="badge badge-danger">{{ pred.priorite_predite }}</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ pred.priorite_reelle }}</td>
+                    <td>{{ pred.confiance_type|floatformat:0 }}%</td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="7" style="text-align: center; padding: 30px;">
+                        ✅ Aucun désaccord ! Le modèle est parfaitement aligné.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% endif %}
+
+<script>
+    {% if modele_entraine %}
+    // Données
+    const accordsType = JSON.parse('{{ accords_type_json|safe }}');
+    const accordsPriorite = JSON.parse('{{ accords_priorite_json|safe }}');
+    const typesIaLabels = JSON.parse('{{ types_ia_labels|safe }}');
+    const typesIaData = JSON.parse('{{ types_ia_data|safe }}');
+    const typesHumainLabels = JSON.parse('{{ types_humain_labels|safe }}');
+    const typesHumainData = JSON.parse('{{ types_humain_data|safe }}');
+    const confianceEvolution = JSON.parse('{{ confiance_evolution_json|safe }}');
+
+    // Configuration commune avec couleurs vertes
+    const chartOptions = {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: {
+                position: 'bottom',
+                labels: {
+                    padding: 20,
+                    font: {
+                        size: 12,
+                        family: 'Inter'
+                    }
+                }
+            }
+        }
+    };
+
+    // 1. Graphique Accord Type (Donut)
+    const accordTypeCtx = document.getElementById('accordTypeChart').getContext('2d');
+    new Chart(accordTypeCtx, {
+        type: 'doughnut',
+        data: {
+            labels: ['✅ Accord IA = Humain', '❌ Désaccord'],
+            datasets: [{
+                data: accordsType,
+                backgroundColor: [
+                    'rgba(16, 185, 129, 0.8)',
+                    'rgba(239, 68, 68, 0.8)'
+                ],
+                borderWidth: 3,
+                borderColor: '#fff'
+            }]
+        },
+        options: {
+            ...chartOptions,
+            cutout: '60%',
+            plugins: {
+                ...chartOptions.plugins,
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                            const percentage = ((context.parsed / total) * 100).toFixed(1);
+                            return context.label + ': ' + context.parsed + ' (' + percentage + '%)';
+                        }
+                    }
+                }
+            }
+        }
+    });
+
+    // 2. Graphique Accord Priorité (Donut)
+    const accordPrioriteCtx = document.getElementById('accordPrioriteChart').getContext('2d');
+    new Chart(accordPrioriteCtx, {
+        type: 'doughnut',
+        data: {
+            labels: ['✅ Accord IA = Humain', '❌ Désaccord'],
+            datasets: [{
+                data: accordsPriorite,
+                backgroundColor: [
+                    'rgba(5, 150, 105, 0.8)',
+                    'rgba(251, 146, 60, 0.8)'
+                ],
+                borderWidth: 3,
+                borderColor: '#fff'
+            }]
+        },
+        options: {
+            ...chartOptions,
+            cutout: '60%',
+            plugins: {
+                ...chartOptions.plugins,
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                            const percentage = ((context.parsed / total) * 100).toFixed(1);
+                            return context.label + ': ' + context.parsed + ' (' + percentage + '%)';
+                        }
+                    }
+                }
+            }
+        }
+    });
+
+    // 3. Comparaison Types IA vs Humain (Barres groupées)
+    const typesComparisonCtx = document.getElementById('typesComparisonChart').getContext('2d');
+    
+    // Combiner tous les labels uniques
+    const allLabels = [...new Set([...typesIaLabels, ...typesHumainLabels])];
+    
+    // Créer des données alignées
+    const iaDataAligned = allLabels.map(label => {
+        const index = typesIaLabels.indexOf(label);
+        return index !== -1 ? typesIaData[index] : 0;
+    });
+    
+    const humainDataAligned = allLabels.map(label => {
+        const index = typesHumainLabels.indexOf(label);
+        return index !== -1 ? typesHumainData[index] : 0;
+    });
+    
+    new Chart(typesComparisonCtx, {
+        type: 'bar',
+        data: {
+            labels: allLabels,
+            datasets: [
+                {
+                    label: '🤖 Prédictions IA',
+                    data: iaDataAligned,
+                    backgroundColor: 'rgba(16, 185, 129, 0.7)',
+                    borderColor: 'rgba(16, 185, 129, 1)',
+                    borderWidth: 2,
+                    borderRadius: 8
+                },
+                {
+                    label: '👤 Décisions Humaines',
+                    data: humainDataAligned,
+                    backgroundColor: 'rgba(5, 150, 105, 0.7)',
+                    borderColor: 'rgba(5, 150, 105, 1)',
+                    borderWidth: 2,
+                    borderRadius: 8
+                }
+            ]
+        },
+        options: {
+            ...chartOptions,
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        stepSize: 1
+                    }
+                }
+            },
+            plugins: {
+                ...chartOptions.plugins,
+                title: {
+                    display: true,
+                    text: 'Comparaison des classifications par type',
+                    font: {
+                        size: 14,
+                        family: 'Inter'
+                    }
+                }
+            }
+        }
+    });
+
+    // 4. Évolution de la Confiance (Ligne)
+    const confianceCtx = document.getElementById('confianceChart').getContext('2d');
+    
+    const confianceIds = confianceEvolution.map(item => '#' + item.id);
+    const confianceTypeData = confianceEvolution.map(item => item.type);
+    const confiancePrioriteData = confianceEvolution.map(item => item.priorite);
+    
+    new Chart(confianceCtx, {
+        type: 'line',
+        data: {
+            labels: confianceIds,
+            datasets: [
+                {
+                    label: '🎯 Confiance Type',
+                    data: confianceTypeData,
+                    backgroundColor: 'rgba(16, 185, 129, 0.2)',
+                    borderColor: 'rgba(16, 185, 129, 1)',
+                    borderWidth: 3,
+                    fill: true,
+                    tension: 0.4,
+                    pointRadius: 4,
+                    pointHoverRadius: 6,
+                    pointBackgroundColor: 'rgba(16, 185, 129, 1)',
+                    pointBorderColor: '#fff',
+                    pointBorderWidth: 2
+                },
+                {
+                    label: '⚡ Confiance Priorité',
+                    data: confiancePrioriteData,
+                    backgroundColor: 'rgba(5, 150, 105, 0.2)',
+                    borderColor: 'rgba(5, 150, 105, 1)',
+                    borderWidth: 3,
+                    fill: true,
+                    tension: 0.4,
+                    pointRadius: 4,
+                    pointHoverRadius: 6,
+                    pointBackgroundColor: 'rgba(5, 150, 105, 1)',
+                    pointBorderColor: '#fff',
+                    pointBorderWidth: 2
+                }
+            ]
+        },
+        options: {
+            ...chartOptions,
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    max: 100,
+                    ticks: {
+                        callback: function(value) {
+                            return value + '%';
+                        }
+                    }
+                }
+            },
+            plugins: {
+                ...chartOptions.plugins,
+                title: {
+                    display: true,
+                    text: 'Confiance du modèle sur les 50 dernières prédictions',
+                    font: {
+                        size: 14,
+                        family: 'Inter'
+                    }
+                },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            return context.dataset.label + ': ' + context.parsed.y.toFixed(1) + '%';
+                        }
+                    }
+                }
+            }
+        }
+    });
+    {% endif %}
+</script>
+{% endblock %}

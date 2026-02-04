@@ -1,0 +1,125 @@
+{% extends "base_user.html" %}
+{% load static %}
+
+{% block page_title %}Notifications SMS - Hôpital Central{% endblock %}
+
+{% block content %}
+
+<!-- En-tête -->
+<div style="background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%); color: white; padding: 40px; border-radius: 16px; margin-bottom: 32px; box-shadow: 0 10px 30px rgba(14, 165, 233, 0.3);">
+    <div style="display: flex; align-items: center; gap: 24px;">
+        <i class="fas fa-bell" style="font-size: 64px; opacity: 0.95;"></i>
+        <div>
+            <h1 style="margin: 0; font-size: 32px; font-weight: 700;">Mes Notifications SMS</h1>
+            <p style="margin: 10px 0 0; opacity: 0.95; font-size: 18px;">Suivez en temps réel l'évolution de vos réclamations</p>
+        </div>
+    </div>
+</div>
+
+{% if not patient_verified %}
+<!-- Formulaire de vérification -->
+<div class="card" style="max-width: 600px; margin: 0 auto;">
+    <h2 style="color: var(--text); margin-bottom: 20px; font-size: 1.5em; border-bottom: 2px solid #e2e8f0; padding-bottom: 10px;">
+        <i class="fas fa-user-check" style="color: var(--primary); margin-right: 10px;"></i>
+        Vérification de votre identité
+    </h2>
+
+    {% if error_message %}
+        <div style="background:#fee2e2; color:#991b1b; padding:16px; border-radius:12px; margin-bottom:20px; border-left:5px solid #ef4444; display: flex; align-items: center; gap: 12px;">
+            <i class="fas fa-exclamation-circle" style="font-size: 20px;"></i>
+            <span>{{ error_message }}</span>
+        </div>
+    {% endif %}
+
+    <div style="background: #f0f9ff; border-left: 5px solid var(--secondary); padding: 16px; border-radius: 12px; margin-bottom: 24px;">
+        <p style="margin: 0; color: #0c4a6e; font-size: 14px;">
+            <i class="fas fa-info-circle" style="margin-right: 8px;"></i>
+            <strong>Pour accéder à vos notifications :</strong> Entrez votre nom et numéro de téléphone utilisés lors de votre inscription.
+        </p>
+    </div>
+
+    <form method="POST">
+        {% csrf_token %}
+
+        <div style="margin-bottom: 20px;">
+            <label style="display:block; margin-bottom:8px; font-weight:600; color:var(--text);">
+                <i class="fas fa-user" style="color: var(--primary); margin-right: 6px;"></i> Nom :
+            </label>
+            <input type="text" name="nom" required placeholder="Votre nom de famille" value="{{ nom_submitted }}"
+                   style="width:100%; padding:14px 16px; border:2px solid #e2e8f0; border-radius:12px; font-size:15px; transition: all 0.3s;"
+                   onfocus="this.style.borderColor='var(--primary)'" onblur="this.style.borderColor='#e2e8f0'">
+        </div>
+
+        <div style="margin-bottom: 20px;">
+            <label style="display:block; margin-bottom:8px; font-weight:600; color:var(--text);">
+                <i class="fas fa-phone" style="color: var(--primary); margin-right: 6px;"></i> Numéro de Téléphone :
+            </label>
+            <input type="tel" name="telephone" required placeholder="Ex: +222 12 34 56 78" value="{{ telephone_submitted }}"
+                   style="width:100%; padding:14px 16px; border:2px solid #e2e8f0; border-radius:12px; font-size:15px; transition: all 0.3s;"
+                   onfocus="this.style.borderColor='var(--primary)'" onblur="this.style.borderColor='#e2e8f0'">
+        </div>
+
+        <button type="submit" style="width:100%; padding:16px; background:var(--primary); color:white; border:none; border-radius:12px; font-size:16px; font-weight:600; cursor:pointer; transition:all 0.3s; display: flex; align-items: center; justify-content: center; gap: 10px;"
+            onmouseover="this.style.background='var(--primary-dark)'"
+            onmouseout="this.style.background='var(--primary)'">
+            <i class="fas fa-check-circle"></i>
+            <span>Accéder à mes notifications</span>
+        </button>
+    </form>
+</div>
+
+{% else %}
+<!-- CONTENU DES NOTIFICATIONS (copie le contenu de mon message précédent ici) -->
+<!-- STATISTIQUES DES NOTIFICATIONS -->
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-bottom: 32px;">
+    <!-- Total Notifications -->
+    <div class="card" style="text-align: center; background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%); color: white; border: none;">
+        <i class="fas fa-envelope" style="font-size: 40px; margin-bottom: 12px; opacity: 0.9;"></i>
+        <h3 style="margin: 0; font-size: 32px; font-weight: 700;">{{ total_notifications }}</h3>
+        <p style="margin: 8px 0 0; opacity: 0.9; font-size: 14px;">Total de notifications</p>
+    </div>
+
+    <!-- Notifications Récentes -->
+    <div class="card" style="text-align: center; background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: white; border: none;">
+        <i class="fas fa-clock" style="font-size: 40px; margin-bottom: 12px; opacity: 0.9;"></i>
+        <h3 style="margin: 0; font-size: 32px; font-weight: 700;">{{ notifications_recentes }}</h3>
+        <p style="margin: 8px 0 0; opacity: 0.9; font-size: 14px;">Dernières 7 jours</p>
+    </div>
+
+    <!-- Réclamations Actives -->
+    <div class="card" style="text-align: center; background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); color: white; border: none;">
+        <i class="fas fa-exclamation-circle" style="font-size: 40px; margin-bottom: 12px; opacity: 0.9;"></i>
+        <h3 style="margin: 0; font-size: 32px; font-weight: 700;">{{ reclamations_actives }}</h3>
+        <p style="margin: 8px 0 0; opacity: 0.9; font-size: 14px;">Réclamations en cours</p>
+    </div>
+
+    <!-- Réclamations Résolues -->
+    <div class="card" style="text-align: center; background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%); color: white; border: none;">
+        <i class="fas fa-check-circle" style="font-size: 40px; margin-bottom: 12px; opacity: 0.9;"></i>
+        <h3 style="margin: 0; font-size: 32px; font-weight: 700;">{{ reclamations_resolues }}</h3>
+        <p style="margin: 8px 0 0; opacity: 0.9; font-size: 14px;">Réclamations résolues</p>
+    </div>
+</div>
+
+<!-- INFORMATIONS SMS -->
+<div class="card" style="background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%); border-left: 5px solid #0ea5e9; margin-bottom: 24px;">
+    <div style="display: flex; align-items: flex-start; gap: 16px;">
+        <i class="fas fa-info-circle" style="font-size: 28px; color: #0ea5e9;"></i>
+        <div>
+            <h3 style="margin: 0 0 12px; color: #0c4a6e; font-size: 18px;">Comment fonctionnent les notifications SMS ?</h3>
+            <ul style="margin: 0; padding-left: 20px; color: #0c4a6e; line-height: 1.8;">
+                <li>Vous recevez un SMS à chaque changement de statut de votre réclamation</li>
+                <li>Les SMS sont envoyés au numéro : <strong>{{ patient.telephone }}</strong></li>
+                <li>Vous pouvez consulter l'historique complet ici</li>
+                <li>Les notifications incluent le numéro de réclamation et son nouveau statut</li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+<!-- Copie tout le reste du contenu de mon message précédent -->
+<!-- ... (les réclamations avec notifications) ... -->
+
+{% endif %}
+
+{% endblock %}

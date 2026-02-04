@@ -1,0 +1,500 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block page_title %}Gestion des Patients{% endblock %}
+
+{% block content %}
+
+<!-- En-tête -->
+<div style="margin-bottom: 30px; display: flex; justify-content: space-between; align-items: center;">
+    <div>
+        <h1 style="font-size: 2.2em; color: var(--text); margin-bottom: 10px;">
+            <i class="fas fa-users" style="color: var(--primary);"></i>
+            Gestion des Patients
+        </h1>
+        <p style="color: var(--text-light); font-size: 1.1em;">
+            Vue d'ensemble des patients et leurs réclamations
+        </p>
+    </div>
+    <button style="
+        background: var(--primary); color: white; border: none;
+        padding: 14px 24px; border-radius: 12px; font-weight: 600;
+        cursor: pointer; box-shadow: var(--shadow); transition: all 0.3s;
+        display: flex; align-items: center; gap: 10px;
+    " onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='var(--shadow-hover)'"
+       onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='var(--shadow)'">
+        <i class="fas fa-user-plus"></i>
+        Nouveau Patient
+    </button>
+</div>
+
+<!-- Cartes de statistiques -->
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 24px; margin-bottom: 40px;">
+    <div class="card" style="border-left: 5px solid #0ea5e9;">
+        <h3 style="color: var(--text-light); font-size: 0.9em; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px;">
+            Total Patients
+        </h3>
+        <div style="font-size: 2.8em; font-weight: bold; color: #0ea5e9; margin: 10px 0;">
+            {{ total_patients }}
+        </div>
+        <p style="color: var(--text-light); margin: 0;">
+            <i class="fas fa-arrow-up" style="color: #10b981;"></i>
+            Enregistrés dans le système
+        </p>
+    </div>
+
+    <div class="card" style="border-left: 5px solid #10b981;">
+        <h3 style="color: var(--text-light); font-size: 0.9em; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px;">
+            Patients Actifs
+        </h3>
+        <div style="font-size: 2.8em; font-weight: bold; color: #10b981; margin: 10px 0;">
+            {{ patients_actifs }}
+        </div>
+        <p style="color: var(--text-light); margin: 0;">
+            Avec réclamations en cours
+        </p>
+    </div>
+
+    <div class="card" style="border-left: 5px solid #8b5cf6;">
+        <h3 style="color: var(--text-light); font-size: 0.9em; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px;">
+            Nouveaux ce mois
+        </h3>
+        <div style="font-size: 2.8em; font-weight: bold; color: #8b5cf6; margin: 10px 0;">
+            {{ patients_recents|length }}
+        </div>
+        <p style="color: var(--text-light); margin: 0;">
+            Inscriptions récentes
+        </p>
+    </div>
+</div>
+
+<!-- Top 5 Patients avec le plus de réclamations -->
+<div class="card" style="margin-bottom: 30px;">
+    <h2 style="color: var(--text); margin-bottom: 20px; font-size: 1.5em;">
+        <i class="fas fa-star" style="color: #f59e0b;"></i>
+        Top 5 - Patients avec le plus de réclamations
+    </h2>
+    
+    <div style="display: grid; gap: 16px;">
+        {% for item in top_patients %}
+        {% if item.total_reclamations > 0 %}
+        <div style="display: flex; align-items: center; padding: 16px; background: #f8fafc; border-radius: 12px; border-left: 4px solid {% if forloop.counter == 1 %}#ef4444{% elif forloop.counter == 2 %}#f59e0b{% elif forloop.counter == 3 %}#10b981{% else %}#0ea5e9{% endif %};">
+            <div style="font-size: 2em; font-weight: bold; color: {% if forloop.counter == 1 %}#ef4444{% elif forloop.counter == 2 %}#f59e0b{% elif forloop.counter == 3 %}#10b981{% else %}#0ea5e9{% endif %}; width: 60px; text-align: center;">
+                #{{ forloop.counter }}
+            </div>
+            <div style="flex: 1;">
+                <div style="font-weight: 600; font-size: 1.1em; color: var(--text);">
+                    {{ item.patient.get_full_name }}
+                </div>
+                <div style="color: var(--text-light); font-size: 0.9em; margin-top: 4px;">
+                    <i class="fas fa-phone"></i> {{ item.patient.telephone }} • 
+                    <i class="fas fa-envelope"></i> {{ item.patient.email|default:"Non renseigné" }}
+                </div>
+            </div>
+            <div style="text-align: right;">
+                <div style="font-size: 1.8em; font-weight: bold; color: var(--text);">
+                    {{ item.total_reclamations }}
+                </div>
+                <div style="color: var(--text-light); font-size: 0.85em;">réclamations</div>
+                <div style="display: flex; gap: 8px; margin-top: 8px; justify-content: flex-end;">
+                    {% if item.ouvertes > 0 %}
+                    <span style="background: #fee2e2; color: #991b1b; padding: 4px 8px; border-radius: 12px; font-size: 11px; font-weight: 600;">
+                        {{ item.ouvertes }} ouvertes
+                    </span>
+                    {% endif %}
+                    {% if item.urgentes > 0 %}
+                    <span style="background: #fef3c7; color: #92400e; padding: 4px 8px; border-radius: 12px; font-size: 11px; font-weight: 600;">
+                        <i class="fas fa-exclamation-triangle"></i> {{ item.urgentes }}
+                    </span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% endif %}
+        {% empty %}
+        <p style="text-align: center; color: var(--text-light); padding: 20px;">Aucune réclamation enregistrée</p>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- Barre de recherche et filtres -->
+<div class="card" style="margin-bottom: 20px;">
+    <div style="display: flex; gap: 16px; align-items: center; flex-wrap: wrap;">
+        <div style="flex: 1; position: relative; min-width: 300px;">
+            <i class="fas fa-search" style="position: absolute; left: 16px; top: 50%; transform: translateY(-50%); color: var(--text-light);"></i>
+            <input type="text" id="searchInput" placeholder="Rechercher un patient par nom, prénom, téléphone..." 
+                style="width: 100%; padding: 14px 14px 14px 48px; border: 2px solid var(--border); border-radius: 12px; font-size: 15px; outline: none; transition: all 0.3s;"
+                onkeyup="filterPatients()"
+                onfocus="this.style.borderColor='var(--primary)'"
+                onblur="this.style.borderColor='var(--border)'">
+        </div>
+        <select id="statusFilter" style="padding: 14px; border: 2px solid var(--border); border-radius: 12px; font-size: 15px; outline: none; cursor: pointer;"
+                onchange="filterPatients()">
+            <option value="all">Tous les patients</option>
+            <option value="active">Avec réclamations actives</option>
+            <option value="none">Sans réclamations</option>
+        </select>
+        <select id="itemsPerPage" style="padding: 14px; border: 2px solid var(--border); border-radius: 12px; font-size: 15px; outline: none; cursor: pointer;"
+                onchange="changeItemsPerPage()">
+            <option value="10">10 par page</option>
+            <option value="25">25 par page</option>
+            <option value="50">50 par page</option>
+            <option value="100">100 par page</option>
+        </select>
+    </div>
+</div>
+
+<!-- Liste de tous les patients -->
+<div class="card">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+        <h2 style="color: var(--text); margin: 0; font-size: 1.5em;">
+            <i class="fas fa-list"></i>
+            Liste complète des patients
+        </h2>
+        <div id="resultCount" style="color: var(--text-light); font-size: 0.95em;">
+            <!-- Sera rempli par JavaScript -->
+        </div>
+    </div>
+    
+    <div style="overflow-x: auto;">
+        <table id="patientsTable" style="width: 100%; border-collapse: collapse; font-size: 14px;">
+            <thead>
+                <tr style="background: #f8fafc; text-align: left;">
+                    <th style="padding: 16px; border-bottom: 2px solid #e2e8f0; font-weight: 600;">Patient</th>
+                    <th style="padding: 16px; border-bottom: 2px solid #e2e8f0; font-weight: 600;">Contact</th>
+                    <th style="padding: 16px; border-bottom: 2px solid #e2e8f0; text-align: center; font-weight: 600;">Réclamations</th>
+                    <th style="padding: 16px; border-bottom: 2px solid #e2e8f0; text-align: center; font-weight: 600;">Statut</th>
+                    <th style="padding: 16px; border-bottom: 2px solid #e2e8f0; text-align: center; font-weight: 600;">Date inscription</th>
+                    <th style="padding: 16px; border-bottom: 2px solid #e2e8f0; text-align: center; font-weight: 600;">Actions</th>
+                </tr>
+            </thead>
+            <tbody id="patientsTableBody">
+                {% for item in patients_stats %}
+                <tr class="patient-row" 
+                    data-status="{% if item.ouvertes > 0 or item.en_cours > 0 %}active{% elif item.total_reclamations > 0 %}treated{% else %}none{% endif %}"
+                    style="border-bottom: 1px solid #e2e8f0; transition: background 0.2s;" 
+                    onmouseover="this.style.background='#f8fafc'" 
+                    onmouseout="this.style.background='white'">
+                    <td style="padding: 16px;">
+                        <div style="display: flex; align-items: center; gap: 12px;">
+                            <div style="width: 44px; height: 44px; border-radius: 50%; background: linear-gradient(135deg, #0ea5e9, #10b981); display: flex; align-items: center; justify-content: center; color: white; font-weight: bold; font-size: 18px;">
+                                {{ item.patient.nom|first }}{{ item.patient.prenom|first }}
+                            </div>
+                            <div>
+                                <div class="patient-name" style="font-weight: 600; color: var(--text);">
+                                    {{ item.patient.get_full_name }}
+                                </div>
+                                <div style="font-size: 12px; color: var(--text-light);">
+                                    ID: #{{ item.patient.id }}
+                                </div>
+                            </div>
+                        </div>
+                    </td>
+                    <td style="padding: 16px;">
+                        <div style="font-size: 13px;">
+                            <div class="patient-phone" style="color: var(--text); margin-bottom: 4px;">
+                                <i class="fas fa-phone" style="color: var(--primary); width: 16px;"></i>
+                                {{ item.patient.telephone }}
+                            </div>
+                            {% if item.patient.email %}
+                            <div class="patient-email" style="color: var(--text-light);">
+                                <i class="fas fa-envelope" style="color: var(--text-light); width: 16px;"></i>
+                                {{ item.patient.email }}
+                            </div>
+                            {% endif %}
+                        </div>
+                    </td>
+                    <td style="padding: 16px; text-align: center;">
+                        <div style="display: flex; flex-direction: column; align-items: center; gap: 6px;">
+                            <span style="background: #0ea5e9; color: white; padding: 6px 14px; border-radius: 20px; font-weight: 600; font-size: 15px;">
+                                {{ item.total_reclamations }}
+                            </span>
+                            <div style="display: flex; gap: 4px; font-size: 11px;">
+                                {% if item.ouvertes > 0 %}
+                                <span style="background: #fee2e2; color: #991b1b; padding: 2px 6px; border-radius: 8px; font-weight: 600;">
+                                    {{ item.ouvertes }} O
+                                </span>
+                                {% endif %}
+                                {% if item.en_cours > 0 %}
+                                <span style="background: #fef9c3; color: #92400e; padding: 2px 6px; border-radius: 8px; font-weight: 600;">
+                                    {{ item.en_cours }} EC
+                                </span>
+                                {% endif %}
+                                {% if item.cloturees > 0 %}
+                                <span style="background: #dcfce7; color: #166534; padding: 2px 6px; border-radius: 8px; font-weight: 600;">
+                                    {{ item.cloturees }} C
+                                </span>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </td>
+                    <td style="padding: 16px; text-align: center;">
+                        {% if item.ouvertes > 0 or item.en_cours > 0 %}
+                            <span style="background: #fef9c3; color: #92400e; padding: 6px 12px; border-radius: 20px; font-size: 12px; font-weight: 600;">
+                                <i class="fas fa-circle" style="font-size: 6px;"></i> Actif
+                            </span>
+                        {% elif item.total_reclamations > 0 %}
+                            <span style="background: #dcfce7; color: #166534; padding: 6px 12px; border-radius: 20px; font-size: 12px; font-weight: 600;">
+                                <i class="fas fa-check-circle"></i> Traité
+                            </span>
+                        {% else %}
+                            <span style="background: #e5e7eb; color: #6b7280; padding: 6px 12px; border-radius: 20px; font-size: 12px; font-weight: 600;">
+                                Aucune
+                            </span>
+                        {% endif %}
+                    </td>
+                    <td style="padding: 16px; text-align: center; color: var(--text-light); font-size: 13px;">
+                        {{ item.patient.date_inscription|date:"d/m/Y" }}
+                    </td>
+                    <td style="padding: 16px; text-align: center;">
+                        <div style="display: flex; gap: 8px; justify-content: center;">
+                            <a href="{% url 'detail_patient' item.patient.pk %}" 
+                               style="background: var(--primary); color: white; border: none; padding: 8px 12px; border-radius: 8px; cursor: pointer; transition: all 0.2s; font-size: 13px; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;"
+                               onmouseover="this.style.background='var(--primary-dark)'"
+                               onmouseout="this.style.background='var(--primary)'">
+                                <i class="fas fa-eye"></i> Voir
+                            </a>
+                            <a href="{% url 'modifier_patient' item.patient.pk %}" 
+                               style="background: #0ea5e9; color: white; border: none; padding: 8px 12px; border-radius: 8px; cursor: pointer; transition: all 0.2s; font-size: 13px; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;"
+                               onmouseover="this.style.background='#0284c7'"
+                               onmouseout="this.style.background='#0ea5e9'">
+                                <i class="fas fa-edit"></i>
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="6" style="text-align: center; padding: 40px; color: var(--text-light);">
+                        Aucun patient trouvé
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Pagination -->
+    <div id="paginationContainer" style="margin-top: 30px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 20px;">
+        <div id="paginationInfo" style="color: var(--text-light); font-size: 14px;">
+            <!-- Sera rempli par JavaScript -->
+        </div>
+        
+        <div id="paginationControls" style="display: flex; gap: 8px; align-items: center;">
+            <!-- Sera rempli par JavaScript -->
+        </div>
+    </div>
+</div>
+
+<script>
+// Variables de pagination
+let currentPage = 1;
+let itemsPerPage = 10;
+let allRows = [];
+let filteredRows = [];
+
+// Initialisation au chargement de la page
+document.addEventListener('DOMContentLoaded', function() {
+    allRows = Array.from(document.querySelectorAll('.patient-row'));
+    filteredRows = [...allRows];
+    updatePagination();
+});
+
+// Fonction pour changer le nombre d'éléments par page
+function changeItemsPerPage() {
+    itemsPerPage = parseInt(document.getElementById('itemsPerPage').value);
+    currentPage = 1;
+    updatePagination();
+}
+
+// Fonction de filtrage des patients
+function filterPatients() {
+    const searchInput = document.getElementById('searchInput').value.toLowerCase();
+    const statusFilter = document.getElementById('statusFilter').value;
+    
+    filteredRows = allRows.filter(row => {
+        // Filtre de recherche
+        const name = row.querySelector('.patient-name')?.textContent.toLowerCase() || '';
+        const phone = row.querySelector('.patient-phone')?.textContent.toLowerCase() || '';
+        const email = row.querySelector('.patient-email')?.textContent.toLowerCase() || '';
+        const searchMatch = name.includes(searchInput) || phone.includes(searchInput) || email.includes(searchInput);
+        
+        // Filtre de statut
+        const rowStatus = row.getAttribute('data-status');
+        let statusMatch = true;
+        
+        if (statusFilter === 'active') {
+            statusMatch = rowStatus === 'active';
+        } else if (statusFilter === 'none') {
+            statusMatch = rowStatus === 'none';
+        }
+        
+        return searchMatch && statusMatch;
+    });
+    
+    currentPage = 1;
+    updatePagination();
+}
+
+// Fonction principale de mise à jour de la pagination
+function updatePagination() {
+    const totalItems = filteredRows.length;
+    const totalPages = Math.ceil(totalItems / itemsPerPage);
+    
+    // Cacher toutes les lignes
+    allRows.forEach(row => row.style.display = 'none');
+    
+    // Afficher uniquement les lignes de la page actuelle
+    const startIndex = (currentPage - 1) * itemsPerPage;
+    const endIndex = Math.min(startIndex + itemsPerPage, totalItems);
+    
+    for (let i = startIndex; i < endIndex; i++) {
+        if (filteredRows[i]) {
+            filteredRows[i].style.display = '';
+        }
+    }
+    
+    // Mettre à jour le compteur de résultats
+    updateResultCount(startIndex, endIndex, totalItems);
+    
+    // Mettre à jour les contrôles de pagination
+    updatePaginationControls(totalPages);
+    
+    // Scroll vers le haut du tableau
+    if (currentPage > 1) {
+        document.getElementById('patientsTable').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+}
+
+// Mettre à jour le compteur de résultats
+function updateResultCount(start, end, total) {
+    const resultCount = document.getElementById('resultCount');
+    if (total === 0) {
+        resultCount.textContent = 'Aucun patient trouvé';
+    } else {
+        resultCount.textContent = `Affichage ${start + 1}-${end} sur ${total} patients`;
+    }
+}
+
+// Mettre à jour les contrôles de pagination
+function updatePaginationControls(totalPages) {
+    const paginationControls = document.getElementById('paginationControls');
+    const paginationInfo = document.getElementById('paginationInfo');
+    
+    if (totalPages <= 1) {
+        paginationControls.innerHTML = '';
+        paginationInfo.textContent = '';
+        return;
+    }
+    
+    paginationInfo.textContent = `Page ${currentPage} sur ${totalPages}`;
+    
+    let html = '';
+    
+    // Bouton Précédent
+    html += `
+        <button onclick="goToPage(${currentPage - 1})" 
+                ${currentPage === 1 ? 'disabled' : ''}
+                style="
+                    padding: 10px 16px;
+                    border: 2px solid var(--border);
+                    background: white;
+                    border-radius: 8px;
+                    cursor: ${currentPage === 1 ? 'not-allowed' : 'pointer'};
+                    transition: all 0.2s;
+                    font-weight: 600;
+                    color: ${currentPage === 1 ? 'var(--text-light)' : 'var(--text)'};
+                "
+                onmouseover="if(${currentPage !== 1}) this.style.borderColor='var(--primary)'"
+                onmouseout="this.style.borderColor='var(--border)'">
+            <i class="fas fa-chevron-left"></i> Précédent
+        </button>
+    `;
+    
+    // Boutons de pages
+    const maxVisiblePages = 5;
+    let startPage = Math.max(1, currentPage - Math.floor(maxVisiblePages / 2));
+    let endPage = Math.min(totalPages, startPage + maxVisiblePages - 1);
+    
+    if (endPage - startPage < maxVisiblePages - 1) {
+        startPage = Math.max(1, endPage - maxVisiblePages + 1);
+    }
+    
+    // Première page si nécessaire
+    if (startPage > 1) {
+        html += createPageButton(1);
+        if (startPage > 2) {
+            html += '<span style="padding: 10px; color: var(--text-light);">...</span>';
+        }
+    }
+    
+    // Pages visibles
+    for (let i = startPage; i <= endPage; i++) {
+        html += createPageButton(i);
+    }
+    
+    // Dernière page si nécessaire
+    if (endPage < totalPages) {
+        if (endPage < totalPages - 1) {
+            html += '<span style="padding: 10px; color: var(--text-light);">...</span>';
+        }
+        html += createPageButton(totalPages);
+    }
+    
+    // Bouton Suivant
+    html += `
+        <button onclick="goToPage(${currentPage + 1})" 
+                ${currentPage === totalPages ? 'disabled' : ''}
+                style="
+                    padding: 10px 16px;
+                    border: 2px solid var(--border);
+                    background: white;
+                    border-radius: 8px;
+                    cursor: ${currentPage === totalPages ? 'not-allowed' : 'pointer'};
+                    transition: all 0.2s;
+                    font-weight: 600;
+                    color: ${currentPage === totalPages ? 'var(--text-light)' : 'var(--text)'};
+                "
+                onmouseover="if(${currentPage !== totalPages}) this.style.borderColor='var(--primary)'"
+                onmouseout="this.style.borderColor='var(--border)'">
+            Suivant <i class="fas fa-chevron-right"></i>
+        </button>
+    `;
+    
+    paginationControls.innerHTML = html;
+}
+
+// Créer un bouton de page
+function createPageButton(pageNum) {
+    const isActive = pageNum === currentPage;
+    return `
+        <button onclick="goToPage(${pageNum})" 
+                style="
+                    min-width: 40px;
+                    padding: 10px 14px;
+                    border: 2px solid ${isActive ? 'var(--primary)' : 'var(--border)'};
+                    background: ${isActive ? 'var(--primary)' : 'white'};
+                    color: ${isActive ? 'white' : 'var(--text)'};
+                    border-radius: 8px;
+                    cursor: pointer;
+                    transition: all 0.2s;
+                    font-weight: ${isActive ? '700' : '600'};
+                "
+                onmouseover="if(!${isActive}) { this.style.borderColor='var(--primary)'; this.style.background='#f0f9ff'; }"
+                onmouseout="if(!${isActive}) { this.style.borderColor='var(--border)'; this.style.background='white'; }">
+            ${pageNum}
+        </button>
+    `;
+}
+
+// Aller à une page spécifique
+function goToPage(page) {
+    const totalPages = Math.ceil(filteredRows.length / itemsPerPage);
+    if (page >= 1 && page <= totalPages) {
+        currentPage = page;
+        updatePagination();
+    }
+}
+</script>
+
+{% endblock %}

@@ -1,0 +1,201 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block page_title %}Détails Patient - {{ patient.get_full_name }}{% endblock %}
+
+{% block content %}
+
+<!-- Bouton Retour -->
+<div style="margin-bottom: 30px;">
+    <a href="{% url 'gestion_patients' %}" style="
+        display: inline-flex; align-items: center; gap: 10px;
+        padding: 12px 24px; background: var(--primary); color: white;
+        border-radius: 12px; text-decoration: none; font-weight: 600;
+        box-shadow: var(--shadow); transition: all 0.3s;
+    ">
+        <i class="fas fa-arrow-left"></i>
+        Retour à la liste
+    </a>
+</div>
+
+<!-- En-tête Patient -->
+<div class="card" style="background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%); color: white; margin-bottom: 30px;">
+    <div style="display: flex; justify-content: space-between; align-items: center;">
+        <div style="display: flex; align-items: center; gap: 24px;">
+            <div style="width: 80px; height: 80px; border-radius: 50%; background: rgba(255,255,255,0.2); display: flex; align-items: center; justify-content: center; font-size: 32px; font-weight: bold; border: 3px solid white;">
+                {{ patient.nom|first }}{{ patient.prenom|first }}
+            </div>
+            <div>
+                <h1 style="margin: 0; font-size: 2em;">{{ patient.get_full_name }}</h1>
+                <p style="margin: 8px 0 0 0; opacity: 0.9; font-size: 1.1em;">
+                    Patient #{{ patient.id }}
+                </p>
+            </div>
+        </div>
+        <div>
+            <a href="{% url 'modifier_patient' patient.pk %}" style="
+                background: white; color: #0ea5e9; border: none;
+                padding: 12px 24px; border-radius: 12px; font-weight: 600;
+                text-decoration: none; display: inline-flex; align-items: center; gap: 10px;
+                box-shadow: var(--shadow); transition: all 0.3s;
+            ">
+                <i class="fas fa-edit"></i>
+                Modifier
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Informations du patient -->
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px; margin-bottom: 30px;">
+    <div class="card">
+        <h3 style="color: var(--text); margin-bottom: 20px; font-size: 1.2em;">
+            <i class="fas fa-user" style="color: var(--primary);"></i>
+            Informations personnelles
+        </h3>
+        <div style="display: grid; gap: 16px;">
+            <div>
+                <div style="color: var(--text-light); font-size: 0.85em; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;">Nom complet</div>
+                <div style="font-weight: 600; color: var(--text); font-size: 1.1em;">{{ patient.get_full_name }}</div>
+            </div>
+            <div>
+                <div style="color: var(--text-light); font-size: 0.85em; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;">Date de naissance</div>
+                <div style="font-weight: 600; color: var(--text);">
+                    {% if patient.date_naissance %}
+                        {{ patient.date_naissance|date:"d/m/Y" }}
+                    {% else %}
+                        <span style="color: var(--text-light);">Non renseignée</span>
+                    {% endif %}
+                </div>
+            </div>
+            <div>
+                <div style="color: var(--text-light); font-size: 0.85em; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;">Date d'inscription</div>
+                <div style="font-weight: 600; color: var(--text);">{{ patient.date_inscription|date:"d/m/Y à H:i" }}</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <h3 style="color: var(--text); margin-bottom: 20px; font-size: 1.2em;">
+            <i class="fas fa-address-book" style="color: var(--primary);"></i>
+            Coordonnées
+        </h3>
+        <div style="display: grid; gap: 16px;">
+            <div>
+                <div style="color: var(--text-light); font-size: 0.85em; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;">Téléphone</div>
+                <div style="font-weight: 600; color: var(--text); display: flex; align-items: center; gap: 8px;">
+                    <i class="fas fa-phone" style="color: var(--primary);"></i>
+                    {{ patient.telephone }}
+                </div>
+            </div>
+            <div>
+                <div style="color: var(--text-light); font-size: 0.85em; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;">Email</div>
+                <div style="font-weight: 600; color: var(--text); display: flex; align-items: center; gap: 8px;">
+                    <i class="fas fa-envelope" style="color: var(--primary);"></i>
+                    {% if patient.email %}
+                        {{ patient.email }}
+                    {% else %}
+                        <span style="color: var(--text-light);">Non renseigné</span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Statistiques des réclamations -->
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-bottom: 30px;">
+    <div class="card" style="border-left: 5px solid #0ea5e9; text-align: center;">
+        <div style="font-size: 2.5em; font-weight: bold; color: #0ea5e9;">{{ total_reclamations }}</div>
+        <div style="color: var(--text-light); margin-top: 8px;">Total réclamations</div>
+    </div>
+    <div class="card" style="border-left: 5px solid #ef4444; text-align: center;">
+        <div style="font-size: 2.5em; font-weight: bold; color: #ef4444;">{{ ouvertes }}</div>
+        <div style="color: var(--text-light); margin-top: 8px;">Ouvertes</div>
+    </div>
+    <div class="card" style="border-left: 5px solid #f59e0b; text-align: center;">
+        <div style="font-size: 2.5em; font-weight: bold; color: #f59e0b;">{{ en_cours }}</div>
+        <div style="color: var(--text-light); margin-top: 8px;">En cours</div>
+    </div>
+    <div class="card" style="border-left: 5px solid #10b981; text-align: center;">
+        <div style="font-size: 2.5em; font-weight: bold; color: #10b981;">{{ cloturees }}</div>
+        <div style="color: var(--text-light); margin-top: 8px;">Clôturées</div>
+    </div>
+</div>
+
+<!-- Liste des réclamations -->
+<div class="card">
+    <h2 style="color: var(--text); margin-bottom: 20px; font-size: 1.5em;">
+        <i class="fas fa-list"></i>
+        Historique des réclamations
+    </h2>
+    
+    {% if reclamations %}
+    <div style="overflow-x: auto;">
+        <table style="width: 100%; border-collapse: collapse; font-size: 14px;">
+            <thead>
+                <tr style="background: #f8fafc; text-align: left;">
+                    <th style="padding: 16px; border-bottom: 2px solid #e2e8f0; font-weight: 600;">ID</th>
+                    <th style="padding: 16px; border-bottom: 2px solid #e2e8f0; font-weight: 600;">Titre</th>
+                    <th style="padding: 16px; border-bottom: 2px solid #e2e8f0; font-weight: 600;">Département</th>
+                    <th style="padding: 16px; border-bottom: 2px solid #e2e8f0; text-align: center; font-weight: 600;">Statut</th>
+                    <th style="padding: 16px; border-bottom: 2px solid #e2e8f0; text-align: center; font-weight: 600;">Priorité</th>
+                    <th style="padding: 16px; border-bottom: 2px solid #e2e8f0; font-weight: 600;">Date</th>
+                    <th style="padding: 16px; border-bottom: 2px solid #e2e8f0; text-align: center; font-weight: 600;">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for reclamation in reclamations %}
+                <tr style="border-bottom: 1px solid #e2e8f0; transition: background 0.2s;" 
+                    onmouseover="this.style.background='#f8fafc'" 
+                    onmouseout="this.style.background='white'">
+                    <td style="padding: 16px; font-weight: 600;">#{{ reclamation.id }}</td>
+                    <td style="padding: 16px;">{{ reclamation.titre|truncatewords:8 }}</td>
+                    <td style="padding: 16px;">{{ reclamation.departement_cible.nom_departement }}</td>
+                    <td style="padding: 16px; text-align: center;">
+                        {% if reclamation.statut == "OUVERTE" %}
+                            <span style="background: #fee2e2; color: #991b1b; padding: 6px 12px; border-radius: 20px; font-size: 12px; font-weight: 600;">Ouverte</span>
+                        {% elif reclamation.statut == "EN_COURS" %}
+                            <span style="background: #fef9c3; color: #92400e; padding: 6px 12px; border-radius: 20px; font-size: 12px; font-weight: 600;">En cours</span>
+                        {% elif reclamation.statut == "CLOTUREE" %}
+                            <span style="background: #dcfce7; color: #166534; padding: 6px 12px; border-radius: 20px; font-size: 12px; font-weight: 600;">Clôturée</span>
+                        {% else %}
+                            <span style="background: #e5e7eb; color: #374151; padding: 6px 12px; border-radius: 20px; font-size: 12px; font-weight: 600;">Rejetée</span>
+                        {% endif %}
+                    </td>
+                    <td style="padding: 16px; text-align: center;">
+                        {% if reclamation.priorite == "URGENTE" %}
+                            <span style="background: #fee2e2; color: #991b1b; padding: 6px 12px; border-radius: 20px; font-size: 12px; font-weight: 600;">
+                                <i class="fas fa-exclamation-triangle"></i> Urgente
+                            </span>
+                        {% elif reclamation.priorite == "HAUTE" %}
+                            <span style="background: #fef3c7; color: #92400e; padding: 6px 12px; border-radius: 20px; font-size: 12px; font-weight: 600;">Haute</span>
+                        {% elif reclamation.priorite == "MOYENNE" %}
+                            <span style="background: #dbeafe; color: #1e40af; padding: 6px 12px; border-radius: 20px; font-size: 12px; font-weight: 600;">Moyenne</span>
+                        {% else %}
+                            <span style="background: #e5e7eb; color: #6b7280; padding: 6px 12px; border-radius: 20px; font-size: 12px; font-weight: 600;">Basse</span>
+                        {% endif %}
+                    </td>
+                    <td style="padding: 16px;">{{ reclamation.date_soumission|date:"d/m/Y" }}</td>
+                    <td style="padding: 16px; text-align: center;">
+                        <a href="{% url 'gerer_reclamation' reclamation.pk %}" style="
+                            background: var(--primary); color: white; padding: 8px 16px; 
+                            border-radius: 8px; text-decoration: none; font-size: 13px; font-weight: 600;
+                        ">
+                            <i class="fas fa-eye"></i> Voir
+                        </a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div style="text-align: center; padding: 60px 20px; color: var(--text-light);">
+        <i class="fas fa-inbox" style="font-size: 4em; opacity: 0.3; margin-bottom: 16px;"></i>
+        <p style="font-size: 1.2em; margin: 0;">Aucune réclamation pour ce patient</p>
+    </div>
+    {% endif %}
+</div>
+
+{% endblock %}

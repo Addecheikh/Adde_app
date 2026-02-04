@@ -1,0 +1,786 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Gérer Réclamation #{{ reclamation.pk }} | SGRH{% endblock %}
+
+{% block page_title %}
+    Gestion de la Réclamation #{{ reclamation.pk }}
+{% endblock %}
+
+{% block content %}
+
+<!-- Messages Flash -->
+{% if messages %}
+<div class="messages-container">
+    {% for message in messages %}
+    <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+        <i class="fas fa-{% if message.tags == 'success' %}check-circle{% elif message.tags == 'error' %}exclamation-circle{% elif message.tags == 'warning' %}exclamation-triangle{% else %}info-circle{% endif %}"></i>
+        {{ message }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+<!-- Bouton Retour -->
+<div class="mb-4">
+    <a href="{% url 'tableau_de_bord' %}" class="btn-back">
+        <i class="fas fa-arrow-left"></i> Retour au Tableau de Bord
+    </a>
+</div>
+
+<!-- Informations Réclamation -->
+<div class="reclamation-header">
+    <div class="row g-4">
+        <!-- Carte Principale -->
+        <div class="col-lg-8">
+            <div class="info-card main-info">
+                <div class="info-header">
+                    <div>
+                        <h3><i class="fas fa-file-medical"></i> {{ reclamation.titre }}</h3>
+                        <span class="reclamation-id">#{{ reclamation.pk }}</span>
+                    </div>
+                    <div class="status-badges">
+                        <span class="badge-status status-{{ reclamation.statut|lower }}">
+                            <i class="fas fa-flag"></i>
+                            {{ reclamation.get_statut_display }}
+                        </span>
+                        <span class="badge-priority priority-{{ reclamation.priorite|lower }}">
+                            <i class="fas fa-exclamation-circle"></i>
+                            {{ reclamation.get_priorite_display }}
+                        </span>
+                    </div>
+                </div>
+                
+                <div class="info-body">
+                    <div class="info-section">
+                        <h4><i class="fas fa-align-left"></i> Description</h4>
+                        <p class="description-text">{{ reclamation.description }}</p>
+                    </div>
+
+                    <div class="info-grid">
+                        <div class="info-item">
+                            <i class="fas fa-tag"></i>
+                            <div>
+                                <span class="info-label">Type</span>
+                                <span class="info-value">{{ reclamation.get_type_reclamation_display }}</span>
+                            </div>
+                        </div>
+
+                        <div class="info-item">
+                            <i class="fas fa-building"></i>
+                            <div>
+                                <span class="info-label">Département</span>
+                                <span class="info-value">{{ reclamation.departement_cible.nom_departement|default:"Non assigné" }}</span>
+                            </div>
+                        </div>
+
+                        <div class="info-item">
+                            <i class="fas fa-calendar-alt"></i>
+                            <div>
+                                <span class="info-label">Date de soumission</span>
+                                <span class="info-value">{{ reclamation.date_soumission|date:"d/m/Y à H:i" }}</span>
+                            </div>
+                        </div>
+
+                        {% if reclamation.agent_affecte %}
+                        <div class="info-item">
+                            <i class="fas fa-user-tie"></i>
+                            <div>
+                                <span class="info-label">Agent affecté</span>
+                                <span class="info-value">{{ reclamation.agent_affecte }}</span>
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Carte Patient -->
+        <div class="col-lg-4">
+            <div class="info-card patient-card">
+                <div class="patient-header">
+                    <i class="fas fa-user-circle"></i>
+                    <h4>Informations Patient</h4>
+                </div>
+                <div class="patient-body">
+                    <div class="patient-avatar">
+                        <i class="fas fa-user"></i>
+                    </div>
+                    <div class="patient-details">
+                        <h5>{{ reclamation.patient.nom }} {{ reclamation.patient.prenom }}</h5>
+                        <div class="patient-info-item">
+                            <i class="fas fa-envelope"></i>
+                            <span>{{ reclamation.patient.email }}</span>
+                        </div>
+                        <div class="patient-info-item">
+                            <i class="fas fa-phone"></i>
+                            <span>{{ reclamation.patient.telephone }}</span>
+                        </div>
+                        {% if reclamation.patient.date_naissance %}
+                        <div class="patient-info-item">
+                            <i class="fas fa-birthday-cake"></i>
+                            <span>{{ reclamation.patient.date_naissance|date:"d/m/Y" }}</span>
+                        </div>
+                        {% endif %}
+                    </div>
+                    <a href="{% url 'detail_patient' pk=reclamation.patient.pk %}" class="btn-view-patient">
+                        <i class="fas fa-eye"></i> Voir le dossier
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Section Gestion -->
+<div class="row g-4 mt-4">
+    <!-- Formulaire de Gestion -->
+    <div class="col-lg-5">
+        <div class="action-card">
+            <div class="action-header">
+                <i class="fas fa-cogs"></i>
+                <h4>Gestion de la Réclamation</h4>
+            </div>
+            <div class="action-body">
+                <form method="post" action="{% url 'gerer_reclamation' pk=reclamation.pk %}" class="gestion-form">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="gestion_reclamation">
+                    
+                    <div class="form-group">
+                        <label for="id_statut"><i class="fas fa-flag"></i> Statut</label>
+                        {{ gestion_form.statut }}
+                    </div>
+
+                    <div class="form-group">
+                        <label for="id_priorite"><i class="fas fa-exclamation-circle"></i> Priorité</label>
+                        {{ gestion_form.priorite }}
+                    </div>
+
+                    <div class="form-group">
+                        <label for="id_departement_cible"><i class="fas fa-building"></i> Département</label>
+                        {{ gestion_form.departement_cible }}
+                    </div>
+
+                    <div class="form-group">
+                        <label for="id_agent_affecte"><i class="fas fa-user-tie"></i> Agent affecté</label>
+                        {{ gestion_form.agent_affecte }}
+                    </div>
+
+                    <button type="submit" class="btn-submit">
+                        <i class="fas fa-save"></i> Enregistrer les modifications
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Historique et Notes -->
+    <div class="col-lg-7">
+        <!-- Historique -->
+        <div class="action-card mb-4">
+            <div class="action-header">
+                <i class="fas fa-history"></i>
+                <h4>Historique du Traitement</h4>
+                <span class="badge-count">{{ historique|length }}</span>
+            </div>
+            <div class="action-body p-0">
+                <div class="timeline">
+                    {% for entree in historique %}
+                    <div class="timeline-item">
+                        <div class="timeline-marker">
+                            <i class="fas fa-circle"></i>
+                        </div>
+                        <div class="timeline-content">
+                            <div class="timeline-header">
+                                <div>
+                                    <span class="timeline-status status-{{ entree.nouveau_statut|lower }}">
+                                        {{ entree.get_nouveau_statut_display }}
+                                    </span>
+                                    <span class="timeline-user">
+                                        <i class="fas fa-user"></i>
+                                        {{ entree.utilisateur.nom }} {{ entree.utilisateur.prenom }}
+                                    </span>
+                                </div>
+                                <span class="timeline-date">
+                                    <i class="fas fa-clock"></i>
+                                    {{ entree.date_modification|date:"d/m/Y H:i" }}
+                                </span>
+                            </div>
+                            <p class="timeline-comment">{{ entree.commentaire }}</p>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <div class="empty-state">
+                        <i class="fas fa-inbox"></i>
+                        <p>Aucun historique disponible</p>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Ajouter Note -->
+        <div class="action-card">
+            <div class="action-header">
+                <i class="fas fa-plus-circle"></i>
+                <h4>Ajouter une Note</h4>
+            </div>
+            <div class="action-body">
+                <form method="post" action="{% url 'gerer_reclamation' pk=reclamation.pk %}" class="note-form">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="ajouter_note">
+                    
+                    <div class="form-group">
+                        <label for="id_commentaire"><i class="fas fa-comment"></i> Commentaire</label>
+                        {{ historique_form.commentaire }}
+                    </div>
+
+                    <button type="submit" class="btn-submit btn-note">
+                        <i class="fas fa-paper-plane"></i> Ajouter la note
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    /* Messages Flash */
+    .messages-container {
+        margin-bottom: 24px;
+    }
+
+    .alert {
+        border-radius: 12px;
+        border: none;
+        padding: 16px 20px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+
+    .alert i {
+        font-size: 20px;
+    }
+
+    .alert-success {
+        background: #d1fae5;
+        color: #065f46;
+    }
+
+    .alert-error {
+        background: #fee2e2;
+        color: #991b1b;
+    }
+
+    .alert-warning {
+        background: #fef3c7;
+        color: #92400e;
+    }
+
+    /* Bouton Retour */
+    .btn-back {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 20px;
+        background: white;
+        color: var(--text);
+        border: 2px solid var(--border);
+        border-radius: 10px;
+        text-decoration: none;
+        font-weight: 600;
+        transition: all 0.3s;
+    }
+
+    .btn-back:hover {
+        background: var(--primary);
+        color: white;
+        border-color: var(--primary);
+        transform: translateX(-4px);
+    }
+
+    /* Header Réclamation */
+    .reclamation-header {
+        margin-bottom: 32px;
+    }
+
+    .info-card {
+        background: white;
+        border-radius: 16px;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+        overflow: hidden;
+        border: 1px solid var(--border);
+    }
+
+    .main-info .info-header {
+        background: linear-gradient(135deg, #164e63, #0c4a6e);
+        padding: 24px;
+        color: white;
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 16px;
+    }
+
+    .main-info .info-header h3 {
+        margin: 0;
+        font-size: 22px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .reclamation-id {
+        display: inline-block;
+        background: rgba(255,255,255,0.2);
+        padding: 4px 12px;
+        border-radius: 20px;
+        font-size: 13px;
+        font-weight: 600;
+        margin-top: 8px;
+    }
+
+    .status-badges {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+
+    .badge-status,
+    .badge-priority {
+        padding: 8px 16px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 700;
+        text-transform: uppercase;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        white-space: nowrap;
+    }
+
+    .status-ouverte, .status-OUVERTE { background: #fee2e2; color: #991b1b; }
+    .status-en_cours, .status-EN_COURS { background: #fef9c3; color: #92400e; }
+    .status-cloturee, .status-CLOTUREE { background: #dcfce7; color: #166534; }
+    .status-rejetee, .status-REJETEE { background: #e5e7eb; color: #374151; }
+
+    .priority-urgente {
+        background: #fee2e2;
+        color: #991b1b;
+        border: 2px solid #ef4444;
+        animation: pulse 2s infinite;
+    }
+
+    .priority-normale { background: #dbeafe; color: #1e40af; }
+    .priority-basse { background: #d1fae5; color: #065f46; }
+
+    @keyframes pulse {
+        0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4); }
+        70% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+        100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+    }
+
+    .info-body {
+        padding: 24px;
+    }
+
+    .info-section {
+        margin-bottom: 24px;
+    }
+
+    .info-section h4 {
+        font-size: 16px;
+        font-weight: 600;
+        color: var(--text);
+        margin-bottom: 12px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .description-text {
+        color: var(--text-light);
+        line-height: 1.8;
+        padding: 16px;
+        background: #f8fafc;
+        border-radius: 8px;
+        border-left: 4px solid var(--primary);
+    }
+
+    .info-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 16px;
+    }
+
+    .info-item {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        padding: 12px;
+        background: #f8fafc;
+        border-radius: 8px;
+    }
+
+    .info-item i {
+        color: var(--primary);
+        font-size: 18px;
+        margin-top: 2px;
+    }
+
+    .info-label {
+        display: block;
+        font-size: 12px;
+        color: var(--text-light);
+        font-weight: 500;
+        margin-bottom: 4px;
+    }
+
+    .info-value {
+        display: block;
+        font-weight: 600;
+        color: var(--text);
+    }
+
+    /* Carte Patient */
+    .patient-card {
+        height: 100%;
+    }
+
+    .patient-header {
+        background: linear-gradient(135deg, #10b981, #059669);
+        padding: 20px;
+        color: white;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .patient-header i {
+        font-size: 24px;
+    }
+
+    .patient-header h4 {
+        margin: 0;
+        font-size: 18px;
+        font-weight: 600;
+    }
+
+    .patient-body {
+        padding: 24px;
+        text-align: center;
+    }
+
+    .patient-avatar {
+        width: 80px;
+        height: 80px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #10b981, #059669);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 16px;
+    }
+
+    .patient-avatar i {
+        font-size: 36px;
+        color: white;
+    }
+
+    .patient-details h5 {
+        margin: 0 0 16px;
+        font-size: 18px;
+        font-weight: 700;
+        color: var(--text);
+    }
+
+    .patient-info-item {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 8px;
+        margin-bottom: 8px;
+        font-size: 14px;
+        color: var(--text-light);
+    }
+
+    .patient-info-item i {
+        color: var(--primary);
+        font-size: 14px;
+    }
+
+    .btn-view-patient {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 20px;
+        background: var(--primary);
+        color: white;
+        border-radius: 8px;
+        text-decoration: none;
+        font-weight: 600;
+        margin-top: 16px;
+        transition: all 0.3s;
+    }
+
+    .btn-view-patient:hover {
+        background: var(--primary-dark);
+        transform: scale(1.05);
+    }
+
+    /* Cartes d'Action */
+    .action-card {
+        background: white;
+        border-radius: 16px;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+        overflow: hidden;
+        border: 1px solid var(--border);
+    }
+
+    .action-header {
+        background: #f8fafc;
+        padding: 20px 24px;
+        border-bottom: 2px solid var(--border);
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .action-header i {
+        color: var(--primary);
+        font-size: 20px;
+    }
+
+    .action-header h4 {
+        margin: 0;
+        font-size: 18px;
+        font-weight: 600;
+        color: var(--text);
+        flex: 1;
+    }
+
+    .badge-count {
+        background: var(--primary);
+        color: white;
+        padding: 4px 12px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 700;
+    }
+
+    .action-body {
+        padding: 24px;
+    }
+
+    /* Formulaires */
+    .form-group {
+        margin-bottom: 20px;
+    }
+
+    .form-group label {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-weight: 600;
+        color: var(--text);
+        margin-bottom: 8px;
+        font-size: 14px;
+    }
+
+    .form-group label i {
+        color: var(--primary);
+        font-size: 14px;
+    }
+
+    .form-group select,
+    .form-group textarea {
+        width: 100%;
+        padding: 12px;
+        border: 2px solid #e2e8f0;
+        border-radius: 8px;
+        font-size: 14px;
+        transition: all 0.2s;
+        font-family: inherit;
+    }
+
+    .form-group select:focus,
+    .form-group textarea:focus {
+        outline: none;
+        border-color: var(--primary);
+        box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.1);
+    }
+
+    .form-group textarea {
+        resize: vertical;
+        min-height: 100px;
+    }
+
+    .btn-submit {
+        width: 100%;
+        padding: 14px 24px;
+        background: var(--primary);
+        color: white;
+        border: none;
+        border-radius: 10px;
+        font-weight: 600;
+        font-size: 15px;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        transition: all 0.3s;
+    }
+
+    .btn-submit:hover {
+        background: var(--primary-dark);
+        transform: translateY(-2px);
+        box-shadow: 0 8px 20px rgba(16, 185, 129, 0.3);
+    }
+
+    .btn-note {
+        background: #0ea5e9;
+    }
+
+    .btn-note:hover {
+        background: #0284c7;
+    }
+
+    /* Timeline */
+    .timeline {
+        position: relative;
+        padding: 20px 0;
+    }
+
+    .timeline-item {
+        display: flex;
+        gap: 16px;
+        margin-bottom: 24px;
+        position: relative;
+    }
+
+    .timeline-item:not(:last-child)::before {
+        content: '';
+        position: absolute;
+        left: 11px;
+        top: 30px;
+        bottom: -24px;
+        width: 2px;
+        background: #e2e8f0;
+    }
+
+    .timeline-marker {
+        flex-shrink: 0;
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        background: var(--primary);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        position: relative;
+        z-index: 1;
+    }
+
+    .timeline-marker i {
+        color: white;
+        font-size: 8px;
+    }
+
+    .timeline-content {
+        flex: 1;
+        background: #f8fafc;
+        padding: 16px;
+        border-radius: 10px;
+        border-left: 3px solid var(--primary);
+    }
+
+    .timeline-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 12px;
+        margin-bottom: 12px;
+        flex-wrap: wrap;
+    }
+
+    .timeline-status {
+        padding: 4px 10px;
+        border-radius: 12px;
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+    }
+
+    .timeline-user {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 13px;
+        color: var(--text-light);
+        font-weight: 500;
+        margin-left: 8px;
+    }
+
+    .timeline-date {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 12px;
+        color: var(--text-light);
+        white-space: nowrap;
+    }
+
+    .timeline-comment {
+        margin: 0;
+        color: var(--text);
+        line-height: 1.6;
+        font-size: 14px;
+    }
+
+    .empty-state {
+        text-align: center;
+        padding: 40px 20px;
+        color: var(--text-light);
+    }
+
+    .empty-state i {
+        font-size: 48px;
+        color: #cbd5e1;
+        margin-bottom: 12px;
+        display: block;
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+        .info-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .status-badges {
+            justify-content: flex-start;
+        }
+
+        .main-info .info-header {
+            flex-direction: column;
+            align-items: flex-start;
+        }
+
+        .timeline-header {
+            flex-direction: column;
+            align-items: flex-start;
+        }
+
+        .btn-back {
+            font-size: 14px;
+            padding: 8px 16px;
+        }
+    }
+</style>
+
+{% endblock %}

@@ -1,0 +1,180 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block page_title %}Statistiques - Hôpital Central{% endblock %}
+
+{% block content %}
+
+<!-- Bouton Retour -->
+<div style="margin-bottom: 30px;">
+    <a href="{% url 'tableau_de_bord' %}" style="
+        display: inline-flex; align-items: center; gap: 10px;
+        padding: 12px 24px; background: var(--primary); color: white;
+        border-radius: 12px; text-decoration: none; font-weight: 600;
+        box-shadow: var(--shadow); transition: all 0.3s;
+    ">
+        Retour au Tableau de Bord
+    </a>
+</div>
+
+
+
+<!-- Cartes de statistiques -->
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 24px; margin-bottom: 40px;">
+    <div class="card" style="border-left: 5px solid #0ea5e9;">
+        <h3 style="color: var(--text-light); font-size: 0.9em; text-transform: uppercase; letter-spacing: 1px;">Total Réclamations</h3>
+        <div style="font-size: 2.8em; font-weight: bold; color: var(--text); margin: 10px 0;">{{ total_reclamations }}</div>
+        <p style="color: var(--text-light);">Depuis le lancement</p>
+    </div>
+
+    <div class="card" style="border-left: 5px solid #ef4444;">
+        <h3 style="color: var(--text-light);">Ouvertes</h3>
+        <div style="font-size: 2.8em; font-weight: bold; color: #ef4444;">{{ reclamations_ouvertes }}</div>
+        <p style="color: var(--text-light);">En attente</p>
+    </div>
+
+    <div class="card" style="border-left: 5px solid #f59e0b;">
+        <h3 style="color: var(--text-light);">En Cours</h3>
+        <div style="font-size: 2.8em; font-weight: bold; color: #f59e0b;">{{ reclamations_en_cours }}</div>
+        <p style="color: var(--text-light);">Assignées</p>
+    </div>
+
+    <div class="card" style="border-left: 5px solid #10b981;">
+        <h3 style="color: var(--text-light);">Résolues</h3>
+        <div style="font-size: 2.8em; font-weight: bold; color: #10b981;">{{ reclamations_resolues }}</div>
+        <p style="color: var(--text-light);">Taux: {{ taux_resolution }}%</p>
+    </div>
+
+    <div class="card" style="border-left: 5px solid #8b5cf6;">
+        <h3 style="color: var(--text-light);">Temps Moyen</h3>
+        <div style="font-size: 2.8em; font-weight: bold; color: #8b5cf6;">{{ temps_moyen_resolution }}</div>
+        <p style="color: var(--text-light);">jours en moyenne</p>
+    </div>
+
+    <div class="card" style="border-left: 5px solid #10b981;">
+        <h3 style="color: var(--text-light);">Satisfaction</h3>
+        <div style="font-size: 2.8em; font-weight: bold; color: #10b981;">{{ taux_satisfaction }}%</div>
+        <p style="color: var(--text-light);">des patients</p>
+    </div>
+</div>
+
+<!-- Graphiques -->
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 24px; margin-bottom: 40px;">
+    <!-- Par département -->
+    <div class="card">
+        <h2 style="color: var(--text); margin-bottom: 20px; font-size: 1.4em;">Réclamations par Département</h2>
+        <canvas id="deptChart" height="300"></canvas>
+    </div>
+
+    <!-- Par type -->
+    <div class="card">
+        <h2 style="color: var(--text); margin-bottom: 20px; font-size: 1.4em;">Répartition par Type</h2>
+        <canvas id="typeChart" height="50"></canvas>
+    </div>
+
+    <!-- Par statut -->
+    <div class="card">
+        <h2 style="color: var(--text); margin-bottom: 10px; font-size: 1.4em;">Répartition par Statut</h2>
+        <canvas id="statutChart" height="50"></canvas>
+    </div>
+
+    <!-- Évolution -->
+    <div class="card">
+        <h2 style="color: var(--text); margin-bottom: 20px; font-size: 1.4em;">Évolution (30 derniers jours)</h2>
+        <canvas id="evolutionChart" height="300"></canvas>
+    </div>
+</div>
+
+<!-- Réclamations récentes -->
+<div class="card">
+    <h2 style="color: var(--text); margin-bottom: 20px; font-size: 1.4em;">Réclamations Récentes</h2>
+    <div style="overflow-x: auto;">
+        <table style="width: 100%; border-collapse: collapse; font-size: 14px;">
+            <thead>
+                <tr style="background: #f8fafc; text-align: left;">
+                    <th style="padding: 16px; border-bottom: 2px solid #e2e8f0;">ID</th>
+                    <th style="padding: 16px; border-bottom: 2px solid #e2e8f0;">Patient</th>
+                    <th style="padding: 16px; border-bottom: 2px solid #e2e8f0;">Titre</th>
+                    <th style="padding: 16px; border-bottom: 2px solid #e2e8f0;">Département</th>
+                    <th style="padding: 16px; border-bottom: 2px solid #e2e8f0;">Statut</th>
+                    <th style="padding: 16px; border-bottom: 2px solid #e2e8f0;">Date</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for reclamation in reclamations_recentes %}
+                <tr style="border-bottom: 1px solid #e2e8f0;">
+                    <td style="padding: 16px;"><strong>#{{ reclamation.id }}</strong></td>
+                    <td style="padding: 16px;">{{ reclamation.patient.get_full_name }}</td>
+                    <td style="padding: 16px;">{{ reclamation.titre|truncatewords:6 }}</td>
+                    <td style="padding: 16px;">{{ reclamation.departement_cible.nom_departement|default:"Non assigné" }}</td>
+                    <td style="padding: 16px;">
+                        {% if reclamation.statut == "OUVERTE" %}
+                            <span style="background:#fee2e2; color:#991b1b; padding:6px 12px; border-radius:20px; font-size:12px; font-weight:600;">Ouverte</span>
+                        {% elif reclamation.statut == "EN_COURS" %}
+                            <span style="background:#fef9c3; color:#92400e; padding:6px 12px; border-radius:20px; font-size:12px; font-weight:600;">En cours</span>
+                        {% elif reclamation.statut == "CLOTUREE" %}
+                            <span style="background:#dcfce7; color:#166534; padding:6px 12px; border-radius:20px; font-size:12px; font-weight:600;">Clôturée</span>
+                        {% elif reclamation.statut == "REJETEE" %}
+                            <span style="background:#e5e7eb; color:#374151; padding:6px 12px; border-radius:20px; font-size:12px; font-weight:600;">Rejetée</span>
+                        {% else %}
+                            <span style="background:#e5e7eb; color:#374151; padding:6px 12px; border-radius:20px; font-size:12px; font-weight:600;">{{ reclamation.get_statut_display }}</span>
+                        {% endif %}
+                    </td>
+                    <td style="padding: 16px;">{{ reclamation.date_soumission|date:"d/m/Y H:i" }}</td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="6" style="text-align:center; padding:40px; color:#64748b;">
+                        Aucune réclamation récente
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.js"></script>
+<script>
+    const deptLabels = {{ dept_labels_json|safe }};
+    const deptData = {{ dept_data_json|safe }};
+    const typeLabels = {{ type_labels_json|safe }};
+    const typeData = {{ type_data_json|safe }};
+    const statutLabels = {{ statut_labels_json|safe }};
+    const statutData = {{ statut_data_json|safe }};
+    const statutColors = {{ statut_colors_json|safe }};
+    const dates = {{ dates_json|safe }};
+    const counts = {{ counts_json|safe }};
+
+    const config = {
+        responsive: true,
+        plugins: { legend: { position: 'bottom' } }
+    };
+
+    new Chart(document.getElementById('deptChart'), {
+        type: 'bar',
+        data: { labels: deptLabels, datasets: [{ label: 'Réclamations', data: deptData, backgroundColor: '#0ea5e9' }] },
+        options: config
+    });
+
+    new Chart(document.getElementById('typeChart'), {
+        type: 'doughnut',
+        data: { labels: typeLabels, datasets: [{ data: typeData, backgroundColor: ['#ef4444','#f59e0b','#10b981','#8b5cf6','#06b6d4'] }] },
+        options: config
+    });
+
+    new Chart(document.getElementById('statutChart'), {
+        type: 'pie',
+        data: { labels: statutLabels, datasets: [{ data: statutData, backgroundColor: statutColors }] },
+        options: config
+    });
+
+    new Chart(document.getElementById('evolutionChart'), {
+        type: 'line',
+        data: { labels: dates, datasets: [{ label: 'Nouvelles', data: counts, borderColor: '#10b981', backgroundColor: 'rgba(16,185,129,0.1)', fill: true, tension: 0.4 }] },
+        options: { ...config, scales: { y: { beginAtZero: true } } }
+    });
+</script>
+
+{% endblock %}  

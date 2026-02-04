@@ -1,0 +1,43 @@
+name: gestion_reclamations_hopital
+description: Application mobile pour la gestion des réclamations hospitalières
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  
+  # UI
+  cupertino_icons: ^1.0.6
+  
+  # State Management
+  provider: ^6.1.1
+  
+  # Networking
+  http: ^1.6.0
+  universal_html: ^2.2.4  # ← AJOUTE CETTE LIGNE
+  
+  # Local Storage
+  shared_preferences: ^2.2.2
+  
+  # Date & Time
+  intl: ^0.18.1
+  
+  # Fonts (pour utiliser Inter comme dans le HTML)
+  google_fonts: ^6.1.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_launcher_icons: ^0.13.1
+  flutter_lints: ^3.0.0
+
+flutter:
+  uses-material-design: true
+  
+  # Assets
+  assets:
+    - assets/images/logo_hopital.png

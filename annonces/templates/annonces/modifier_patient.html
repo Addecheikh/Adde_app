@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block page_title %}Modifier Patient - {{ patient.get_full_name }}{% endblock %}
+
+{% block content %}
+
+<!-- Bouton Retour -->
+<div style="margin-bottom: 30px;">
+    <a href="{% url 'detail_patient' patient.pk %}" style="
+        display: inline-flex; align-items: center; gap: 10px;
+        padding: 12px 24px; background: var(--primary); color: white;
+        border-radius: 12px; text-decoration: none; font-weight: 600;
+        box-shadow: var(--shadow); transition: all 0.3s;
+    ">
+        <i class="fas fa-arrow-left"></i>
+        Retour aux détails
+    </a>
+</div>
+
+<!-- Titre -->
+<h1 style="font-size: 2.2em; color: var(--text); margin-bottom: 10px;">
+    <i class="fas fa-user-edit" style="color: var(--primary);"></i>
+    Modifier les informations du patient
+</h1>
+<p style="color: var(--text-light); font-size: 1.1em; margin-bottom: 40px;">
+    Patient #{{ patient.id }} - {{ patient.get_full_name }}
+</p>
+
+<!-- Formulaire -->
+<div class="card" style="max-width: 800px;">
+    <form method="post" action="">
+        {% csrf_token %}
+        
+        <div style="display: grid; gap: 24px;">
+            <!-- Nom -->
+            <div>
+                <label style="display: block; font-weight: 600; color: var(--text); margin-bottom: 8px;">
+                    <i class="fas fa-user" style="color: var(--primary);"></i>
+                    Nom *
+                </label>
+                <input type="text" name="nom" value="{{ patient.nom }}" required
+                    style="width: 100%; padding: 14px; border: 2px solid var(--border); border-radius: 12px; font-size: 15px; outline: none; transition: all 0.3s;"
+                    onfocus="this.style.borderColor='var(--primary)'"
+                    onblur="this.style.borderColor='var(--border)'">
+            </div>
+
+            <!-- Prénom -->
+            <div>
+                <label style="display: block; font-weight: 600; color: var(--text); margin-bottom: 8px;">
+                    <i class="fas fa-user" style="color: var(--primary);"></i>
+                    Prénom *
+                </label>
+                <input type="text" name="prenom" value="{{ patient.prenom }}" required
+                    style="width: 100%; padding: 14px; border: 2px solid var(--border); border-radius: 12px; font-size: 15px; outline: none; transition: all 0.3s;"
+                    onfocus="this.style.borderColor='var(--primary)'"
+                    onblur="this.style.borderColor='var(--border)'">
+            </div>
+
+            <!-- Email -->
+            <div>
+                <label style="display: block; font-weight: 600; color: var(--text); margin-bottom: 8px;">
+                    <i class="fas fa-envelope" style="color: var(--primary);"></i>
+                    Email *
+                </label>
+                <input type="email" name="email" value="{{ patient.email }}" required
+                    style="width: 100%; padding: 14px; border: 2px solid var(--border); border-radius: 12px; font-size: 15px; outline: none; transition: all 0.3s;"
+                    onfocus="this.style.borderColor='var(--primary)'"
+                    onblur="this.style.borderColor='var(--border)'">
+            </div>
+
+            <!-- Téléphone -->
+            <div>
+                <label style="display: block; font-weight: 600; color: var(--text); margin-bottom: 8px;">
+                    <i class="fas fa-phone" style="color: var(--primary);"></i>
+                    Téléphone *
+                </label>
+                <input type="tel" name="telephone" value="{{ patient.telephone }}" required
+                    style="width: 100%; padding: 14px; border: 2px solid var(--border); border-radius: 12px; font-size: 15px; outline: none; transition: all 0.3s;"
+                    onfocus="this.style.borderColor='var(--primary)'"
+                    onblur="this.style.borderColor='var(--border)'">
+            </div>
+
+            <!-- Date de naissance -->
+            <div>
+                <label style="display: block; font-weight: 600; color: var(--text); margin-bottom: 8px;">
+                    <i class="fas fa-calendar" style="color: var(--primary);"></i>
+                    Date de naissance
+                </label>
+                <input type="date" name="date_naissance" value="{{ patient.date_naissance|date:'Y-m-d' }}"
+                    style="width: 100%; padding: 14px; border: 2px solid var(--border); border-radius: 12px; font-size: 15px; outline: none; transition: all 0.3s;"
+                    onfocus="this.style.borderColor='var(--primary)'"
+                    onblur="this.style.borderColor='var(--border)'">
+            </div>
+        </div>
+
+        <!-- Boutons -->
+        <div style="display: flex; gap: 16px; margin-top: 32px; padding-top: 24px; border-top: 2px solid var(--border);">
+            <button type="submit" style="
+                flex: 1; background: var(--primary); color: white; border: none;
+                padding: 14px 24px; border-radius: 12px; font-weight: 600; font-size: 16px;
+                cursor: pointer; box-shadow: var(--shadow); transition: all 0.3s;
+                display: flex; align-items: center; justify-content: center; gap: 10px;
+            " onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='var(--shadow-hover)'"
+               onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='var(--shadow)'">
+                <i class="fas fa-save"></i>
+                Enregistrer les modifications
+            </button>
+            
+            <a href="{% url 'detail_patient' patient.pk %}" style="
+                flex: 1; background: #e5e7eb; color: #374151; border: none;
+                padding: 14px 24px; border-radius: 12px; font-weight: 600; font-size: 16px;
+                cursor: pointer; transition: all 0.3s; text-decoration: none;
+                display: flex; align-items: center; justify-content: center; gap: 10px;
+            " onmouseover="this.style.background='#d1d5db'"
+               onmouseout="this.style.background='#e5e7eb'">
+                <i class="fas fa-times"></i>
+                Annuler
+            </a>
+        </div>
+    </form>
+</div>
+
+<!-- Info Box -->
+<div class="card" style="max-width: 800px; margin-top: 20px; background: #fef3c7; border-left: 4px solid #f59e0b;">
+    <h4 style="margin: 0 0 12px 0; color: #92400e;">
+        <i class="fas fa-info-circle"></i> Information importante
+    </h4>
+    <p style="margin: 0; color: #92400e; line-height: 1.6;">
+        Les champs marqués d'un astérisque (*) sont obligatoires. Assurez-vous que les informations saisies sont correctes avant d'enregistrer.
+    </p>
+</div>
+
+{% endblock %}

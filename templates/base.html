@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Hôpital Central - Gestion Réclamations{% endblock %}</title>
+    
+    <!-- Font Awesome + Inter -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    {% load static %} <!-- OBLIGATOIRE -->
+
+    <style>
+        :root {
+            --primary: #10b981;
+            --primary-dark: #059669;
+            --secondary: #0ea5e9;
+            --accent: #8b5cf6;
+            --sidebar: #1e293b;
+            --bg: #f8fafc;
+            --card: #ffffff;
+            --text: #1e293b;
+            --text-light: #64748b;
+            --border: #e2e8f0;
+            --shadow: 0 4px 20px rgba(0,0,0,0.08);
+            --shadow-hover: 0 8px 30px rgba(0,0,0,0.12);
+        }
+
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: 'Inter', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+        }
+
+        /* SIDEBAR */
+        .sidebar {
+            position: fixed; top: 0; left: 0; width: 280px; height: 100vh;
+            background: linear-gradient(180deg, #164e63 0%, #0c4a6e 100%);
+            color: #e0f2fe; padding: 0; z-index: 1000;
+            transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: var(--shadow); overflow-y: auto;
+        }
+        .sidebar.hidden { transform: translateX(-100%); }
+        .sidebar::-webkit-scrollbar { width: 6px; }
+        .sidebar::-webkit-scrollbar-track { background: rgba(255,255,255,0.1); }
+        .sidebar::-webkit-scrollbar-thumb { background: var(--primary); border-radius: 3px; }
+
+        .logo {
+            background: rgba(255,255,255,0.15);
+            padding: 30px 24px;
+            text-align: center;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            position: relative;
+        }
+        .logo::after {
+            content: 'Réclamations Sécurisées';
+            position: absolute; bottom: 10px; right: 20px;
+            font-size: 10px; color: #cffafe; font-weight: 500; letter-spacing: 1px;
+        }
+        .logo img { height: 55px; filter: drop-shadow(0 2px 8px rgba(0,0,0,0.3)); transition: transform 0.3s; }
+        .logo:hover img { transform: scale(1.05); }
+        .logo h2 { margin: 12px 0 0; font-size: 18px; color: #cffafe; letter-spacing: 1.5px; font-weight: 600; }
+
+        .nav-menu { padding: 10px 0; }
+        .nav-item {
+            padding: 16px 24px; display: flex; align-items: center; color: #e0f2fe;
+            text-decoration: none; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            font-weight: 500; position: relative; border-left: 3px solid transparent;
+        }
+        .nav-item i { width: 24px; margin-right: 16px; font-size: 18px; }
+        .nav-item:hover {
+            background: rgba(16, 185, 129, 0.2); color: white; border-left-color: var(--primary);
+            padding-left: 32px; transform: translateX(4px);
+        }
+        .nav-item.active { background: var(--primary); color: white; }
+        .nav-item.active::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: white; }
+
+        .submenu {
+            background: rgba(0,0,0,0.25); max-height: 0; overflow: hidden;
+            transition: max-height 0.4s ease, padding 0.4s ease;
+        }
+        .submenu.open { max-height: 400px; padding: 8px 0; }
+        .submenu a {
+            padding: 12px 24px 12px 68px; font-size: 14px; color: #bae6fd; display: block;
+        }
+        .submenu a:hover { background: rgba(16, 185, 129, 0.3); color: white; padding-left: 72px; }
+
+        .main { margin-left: 280px; min-height: 100vh; transition: margin-left 0.4s ease; }
+        .sidebar.hidden + .main { margin-left: 0; }
+
+        .topbar {
+            height: 80px; background: white; box-shadow: var(--shadow);
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 0 40px; position: fixed; top: 0; left: 280px; right: 0; z-index: 900;
+            transition: left 0.4s ease;
+        }
+        .sidebar.hidden + .main .topbar { left: 0; }
+
+        .topbar .left { display: flex; align-items: center; gap: 24px; }
+        .search-bar {
+            position: relative; background: #f1f5f9; border-radius: 12px; padding: 8px 20px; width: 300px;
+            display: flex; align-items: center; gap: 10px;
+        }
+        .search-bar input { 
+            border: none; background: none; outline: none; width: 100%; color: var(--text);
+            font-size: 14px; padding: 4px 0;
+        }
+        .search-bar input::placeholder { color: var(--text-light); }
+        .search-bar i { 
+            color: var(--text-light); cursor: pointer; transition: color 0.2s;
+        }
+        .search-bar i:hover { color: var(--primary); }
+
+        /* Bouton de recherche caché mais fonctionnel */
+        .search-bar button {
+            display: none;
+        }
+
+        .page-title { font-size: 24px; font-weight: 600; color: var(--text); margin: 0; }
+
+        .user-area {
+            display: flex; align-items: center; gap: 16px; cursor: pointer; position: relative;
+            padding: 8px 16px; border-radius: 12px; transition: background 0.3s;
+        }
+        .user-area:hover { background: #f8fafc; }
+        .user-area img { width: 44px; height: 44px; border-radius: 50%; border: 3px solid var(--primary); transition: transform 0.3s; }
+        .user-area:hover img { transform: scale(1.05); }
+        .user-info span { font-weight: 600; color: var(--text); display: block; }
+        .user-info small { display: block; color: var(--text-light); font-size: 12px; }
+
+        .dropdown {
+            display: none; position: absolute; top: 80px; right: 0; background: white;
+            min-width: 220px; border-radius: 12px; box-shadow: var(--shadow-hover); overflow: hidden;
+            animation: slideDown 0.3s ease;
+        }
+        @keyframes slideDown { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+        .dropdown a { display: flex; align-items: center; padding: 16px 20px; color: var(--text); text-decoration: none; border-bottom: 1px solid var(--border); }
+        .dropdown a:hover { background: #f0fdf4; color: var(--primary-dark); }
+
+        .hamburger { display: none; font-size: 24px; color: var(--primary-dark); background: white; padding: 12px; border-radius: 12px; cursor: pointer; box-shadow: var(--shadow); }
+
+        .content { padding: 120px 40px 40px; display: grid; gap: 24px; }
+        .card { background: var(--card); border-radius: 16px; padding: 24px; box-shadow: var(--shadow); transition: all 0.3s; border: 1px solid var(--border); }
+        .card:hover { box-shadow: var(--shadow-hover); transform: translateY(-2px); }
+        .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+        .card-title { font-size: 18px; font-weight: 600; color: var(--text); }
+        .badge { padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+        .badge.primary { background: var(--primary); color: white; }
+        .badge.warning { background: #f59e0b; color: white; }
+
+        .footer { text-align: center; padding: 20px; color: var(--text-light); font-size: 12px; border-top: 1px solid var(--border); margin-top: 40px; }
+
+        @media (max-width: 1024px) { .search-bar { width: 200px; } }
+        @media (hover: none) and (pointer: coarse) {
+            .sidebar { transform: translateX(-100%); }
+            .sidebar:not(.hidden) { transform: translateX(0); box-shadow: 6px 0 30px rgba(0,0,0,0.3); }
+            .main, .sidebar.hidden + .main { margin-left: 0; }
+            .topbar { left: 0; padding: 0 20px; }
+            .hamburger { display: block; position: fixed; top: 20px; left: 20px; z-index: 1100; }
+            .content { padding: 100px 20px 20px; gap: 16px; }
+            .search-bar { width: 150px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="sidebar" id="sidebar">
+    <div class="logo">
+        <img src="{% static 'images/logo_hopital.png' %}" alt="Hôpital Central" onerror="this.src='https://via.placeholder.com/150x60?text=Hôpital+Central'">
+        <h2>Hôpital Central</h2>
+    </div>
+
+    <div class="nav-menu">
+        <a href="{% url 'tableau_de_bord' %}" class="nav-item {% if request.resolver_match.url_name == 'tableau_de_bord' %}active{% endif %}">
+            <i class="fas fa-tachometer-alt"></i>
+            Tableau de bord
+            <span class="badge primary" style="margin-left:auto; font-size:10px;">12</span>
+        </a>
+
+        <a href="#" class="nav-item" onclick="toggleSubmenu('reclam-menu')">
+            <i class="fas fa-file-medical"></i>
+            Réclamations
+            <i class="fas fa-chevron-down" style="margin-left:auto; transition: transform 0.3s;"></i>
+        </a>
+        <div class="submenu" id="reclam-menu">
+            <a href="{% url 'soumettre_reclamation' %}">Nouvelle</a>
+            <a href="{% url 'tableau_de_bord' %}">Toutes</a>
+            <a href="{% url 'tableau_de_bord' %}?statut=en_cours">En cours <span class="badge warning">5</span></a>
+            <a href="{% url 'tableau_de_bord' %}?statut=cloturee">Traitées</a>
+        </div>
+
+        <a href="{% url 'gestion_patients' %}" class="nav-item {% if request.resolver_match.url_name == 'gestion_patients' %}active{% endif %}">
+            <i class="fas fa-users"></i>
+            Patients
+        </a>
+        <a href="{% url 'statistiques_departements' %}" class="nav-item {% if request.resolver_match.url_name == 'statistiques_departements' %}active{% endif %}">
+            <i class="fas fa-building"></i>
+            Départements
+        </a>
+       
+        <a href="{% url 'tableau_de_bord_statistiques' %}" class="nav-item {% if request.resolver_match.url_name == 'tableau_de_bord_statistiques' %}active{% endif %}">
+            <i class="fas fa-chart-line"></i>
+            Statistiques
+        </a>
+
+        <a href="{% url 'dashboard_ia' %}" class="nav-item {% if request.resolver_match.url_name == 'dashboard_ia' %}active{% endif %}">
+            <i class="fas fa-brain"></i>
+            Dashboard IA
+           <span class="badge primary" style="margin-left:auto; font-size:10px; background: linear-gradient(135deg, #6f42c1, #764ba2);">AI</span>
+        </a>
+
+        <a href="{% url 'support' %}" class="nav-item {% if request.resolver_match.url_name == 'support' %}active{% endif %}">
+            <i class="fas fa-headset"></i>
+            Support
+        </a>
+    </div>
+</div>
+
+<div class="main">
+    <div class="topbar">
+        <div class="left">
+            <i class="fas fa-bars hamburger" onclick="toggleSidebar()"></i>
+            <div class="page-title">{% block page_title %}Tableau de bord{% endblock %}</div>
+            
+            <!-- Formulaire de recherche active -->
+            <form action="{% url 'tableau_de_bord' %}" method="GET" class="search-bar" id="searchForm">
+                <input 
+                    type="text" 
+                    name="search" 
+                    placeholder="Rechercher une réclamation..." 
+                    value="{{ request.GET.search }}"
+                    id="searchInput"
+                >
+                <i class="fas fa-search" onclick="document.getElementById('searchForm').submit()"></i>
+                <button type="submit">Rechercher</button>
+            </form>
+        </div>
+
+        <div class="user-area" onclick="toggleDropdown()">
+            <div class="user-info">
+                <span>{{ user.get_full_name|default:user.username }}</span>
+                <small>Administrateur</small>
+            </div>
+            <img src="{% static 'images/logo_hopital.svg' %}" alt="Profil" onerror="this.src='https://via.placeholder.com/44'">
+            <div class="dropdown" id="dropdown">
+                <a href="#"><i class="fas fa-user"></i> Mon profil</a>
+                <!-- DÉCONNEXION PROPRE (100% fonctionnelle) -->
+                <form action="{% url 'logout' %}" method="post" style="display:inline;">
+                    {% csrf_token %}
+                    <button type="submit" class="nav-item" style="
+                        background:none; border:none; color:black; cursor:pointer;
+                        padding:16px 20px; width:100%; text-align:left; font-weight:500;
+                        transition:all 0.3s; display: flex; align-items: center; gap: 10px;
+                    " onmouseover="this.style.background='rgba(16,185,129,0.2)'; this.style.paddingLeft='32px';"
+                      onmouseout="this.style.background='none'; this.style.paddingLeft='20px';">
+                        <i class="fas fa-sign-out-alt"></i> Déconnexion
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="content">
+        {% block content %}{% endblock %}
+    </div>
+
+    <footer class="footer">
+        <p>© 2025 Hôpital Central. Tous droits réservés. Confidentialité des données médicales assurée.</p>
+    </footer>
+</div>
+
+<script>
+    function toggleSubmenu(id) {
+        const submenu = document.getElementById(id);
+        const chevron = event.target.closest('.nav-item').querySelector('.fa-chevron-down');
+        submenu.classList.toggle('open');
+        chevron.style.transform = submenu.classList.contains('open') ? 'rotate(180deg)' : 'rotate(0deg)';
+    }
+    
+    function toggleDropdown() {
+        document.getElementById('dropdown').style.display = 
+            document.getElementById('dropdown').style.display === 'block' ? 'none' : 'block';
+    }
+    
+    function toggleSidebar() {
+        document.getElementById('sidebar').classList.toggle('hidden');
+    }
+    
+    document.addEventListener('click', e => {
+        if (!e.target.closest('.user-area')) document.getElementById('dropdown').style.display = 'none';
+    });
+
+    // Recherche en temps réel avec Enter
+    document.getElementById('searchInput').addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            document.getElementById('searchForm').submit();
+        }
+    });
+
+    // Recherche instantanée (optionnelle - peut être activée si nécessaire)
+    let searchTimeout;
+    document.getElementById('searchInput').addEventListener('input', function() {
+        clearTimeout(searchTimeout);
+        const searchValue = this.value;
+        
+        // Recherche automatique après 500ms d'inactivité
+        if (searchValue.length >= 3 || searchValue.length === 0) {
+            searchTimeout = setTimeout(() => {
+                document.getElementById('searchForm').submit();
+            }, 500);
+        }
+    });
+</script>
+
+
+<!-- ============================================ -->
+<!-- VÉRIFICATION DE SESSION SIMPLIFIÉE -->
+<!-- ============================================ -->
+
+<script>
+(function() {
+    'use strict';
+    
+    {% if user.is_authenticated %}
+    
+    // Vérification périodique de la session (toutes les 5 minutes)
+    setInterval(async function() {
+        try {
+            const response = await fetch('/reclamations/check-session/', {
+                method: 'GET',
+                credentials: 'same-origin'
+            });
+            
+            const data = await response.json();
+            
+            if (!data.is_authenticated) {
+                console.warn('⚠️ Session expirée, redirection vers la connexion...');
+                window.location.href = '/reclamations/connexion/';
+            }
+        } catch (error) {
+            console.error('❌ Erreur vérification session:', error);
+        }
+    }, 300000); // 5 minutes
+    
+    console.log('✅ Vérification de session activée (toutes les 5 minutes)');
+    
+    {% endif %}
+})();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,826 @@
+{% extends "base_user.html" %}
+{% load static %}
+
+{% block page_title %}Soumission de Réclamation - Hôpital Central{% endblock %}
+
+{% block extra_css %}
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600;700;800&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+    :root {
+        --primary: #0ea5e9;
+        --primary-dark: #0284c7;
+        --primary-light: #e0f2fe;
+        --secondary: #8b5cf6;
+        --success: #10b981;
+        --success-dark: #059669;
+        --success-light: #d1fae5;
+        --error: #ef4444;
+        --error-light: #fee2e2;
+        --text-primary: #0f172a;
+        --text-secondary: #64748b;
+        --border: #e2e8f0;
+        --bg-card: #ffffff;
+        --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.04);
+        --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
+        --shadow-lg: 0 20px 60px rgba(15, 23, 42, 0.12);
+    }
+
+    * {
+        font-family: 'Manrope', -apple-system, sans-serif;
+    }
+
+    h1, h2, h3 {
+        font-family: 'Sora', sans-serif;
+        letter-spacing: -0.02em;
+    }
+
+    .page-container {
+        max-width: 920px;
+        margin: 0 auto;
+        padding: 60px 24px;
+        animation: fadeInUp 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(30px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .success-screen {
+        min-height: calc(100vh - 160px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 40px 20px;
+    }
+
+    .success-card {
+        max-width: 640px;
+        width: 100%;
+        padding: 64px 48px;
+        text-align: center;
+        border-radius: 24px;
+        background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%);
+        border: 2px solid var(--success);
+        box-shadow: 0 24px 80px rgba(16, 185, 129, 0.15);
+        position: relative;
+        overflow: hidden;
+        animation: scaleIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .success-card::before {
+        content: '';
+        position: absolute;
+        top: -50%;
+        right: -50%;
+        width: 200%;
+        height: 200%;
+        background: radial-gradient(circle, rgba(16, 185, 129, 0.08) 0%, transparent 70%);
+        animation: rotate 20s linear infinite;
+    }
+
+    @keyframes scaleIn {
+        from {
+            opacity: 0;
+            transform: scale(0.9);
+        }
+        to {
+            opacity: 1;
+            transform: scale(1);
+        }
+    }
+
+    @keyframes rotate {
+        from { transform: rotate(0deg); }
+        to { transform: rotate(360deg); }
+    }
+
+    .success-icon {
+        position: relative;
+        z-index: 1;
+        margin-bottom: 32px;
+        animation: bounceIn 0.8s cubic-bezier(0.68, -0.55, 0.265, 1.55) 0.3s backwards;
+    }
+
+    @keyframes bounceIn {
+        0% {
+            opacity: 0;
+            transform: scale(0);
+        }
+        50% {
+            transform: scale(1.1);
+        }
+        100% {
+            opacity: 1;
+            transform: scale(1);
+        }
+    }
+
+    .success-icon i {
+        font-size: 96px;
+        color: var(--success);
+        filter: drop-shadow(0 4px 12px rgba(16, 185, 129, 0.3));
+    }
+
+    .success-title {
+        position: relative;
+        z-index: 1;
+        color: #166534;
+        font-size: 32px;
+        margin-bottom: 16px;
+        font-weight: 800;
+        line-height: 1.2;
+    }
+
+    .success-message {
+        position: relative;
+        z-index: 1;
+        color: #166534;
+        font-size: 18px;
+        line-height: 1.7;
+        margin-bottom: 48px;
+        font-weight: 500;
+    }
+
+    .success-actions {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+    }
+
+    .btn-secondary {
+        padding: 18px 32px;
+        background: white;
+        color: var(--text-secondary);
+        border: 2px solid var(--border);
+        border-radius: 16px;
+        font-weight: 700;
+        font-size: 16px;
+        cursor: pointer;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        box-shadow: var(--shadow-sm);
+        text-decoration: none;
+    }
+
+    .btn-secondary:hover {
+        background: var(--success-light);
+        border-color: var(--success);
+        color: var(--success);
+        transform: translateY(-2px);
+        box-shadow: var(--shadow-md);
+    }
+
+    .btn-primary {
+        padding: 18px 32px;
+        background: var(--success);
+        color: white;
+        border: none;
+        border-radius: 16px;
+        font-weight: 700;
+        font-size: 16px;
+        cursor: pointer;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        box-shadow: 0 4px 16px rgba(16, 185, 129, 0.3);
+        text-decoration: none;
+    }
+
+    .btn-primary:hover {
+        background: var(--success-dark);
+        transform: translateY(-2px);
+        box-shadow: 0 8px 24px rgba(16, 185, 129, 0.4);
+    }
+
+    .card {
+        background: var(--bg-card);
+        border-radius: 24px;
+        padding: 48px;
+        box-shadow: var(--shadow-md);
+        margin-bottom: 32px;
+        border: 1px solid var(--border);
+        transition: all 0.3s ease;
+    }
+
+    .card-header {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        margin-bottom: 32px;
+        padding-bottom: 24px;
+        border-bottom: 2px solid var(--border);
+    }
+
+    .card-header-icon {
+        width: 56px;
+        height: 56px;
+        background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+        border-radius: 16px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 28px;
+        box-shadow: 0 8px 24px rgba(14, 165, 233, 0.3);
+    }
+
+    .card-title {
+        color: var(--text-primary);
+        font-size: 28px;
+        margin: 0;
+        font-weight: 800;
+        line-height: 1.2;
+    }
+
+    .alert {
+        padding: 20px 24px;
+        border-radius: 16px;
+        margin-bottom: 24px;
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        font-weight: 500;
+        animation: slideIn 0.4s ease;
+    }
+
+    @keyframes slideIn {
+        from {
+            opacity: 0;
+            transform: translateX(-20px);
+        }
+        to {
+            opacity: 1;
+            transform: translateX(0);
+        }
+    }
+
+    .alert-error {
+        background: var(--error-light);
+        color: #991b1b;
+        border-left: 5px solid var(--error);
+    }
+
+    .alert-info {
+        background: #f0f9ff;
+        color: #0c4a6e;
+        border-left: 5px solid var(--primary);
+    }
+
+    .alert-success {
+        background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
+        color: #166534;
+        border-left: 5px solid var(--success);
+        padding: 32px 28px;
+    }
+
+    .alert-icon {
+        font-size: 24px;
+        flex-shrink: 0;
+    }
+
+    .verified-badge {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        gap: 16px;
+        margin-top: 20px;
+    }
+
+    .badge-item {
+        background: white;
+        padding: 20px;
+        border-radius: 12px;
+        box-shadow: var(--shadow-sm);
+        transition: all 0.3s ease;
+    }
+
+    .badge-item:hover {
+        transform: translateY(-4px);
+        box-shadow: var(--shadow-md);
+    }
+
+    .badge-label {
+        margin: 0;
+        color: var(--text-secondary);
+        font-size: 11px;
+        text-transform: uppercase;
+        font-weight: 700;
+        letter-spacing: 0.05em;
+        margin-bottom: 8px;
+    }
+
+    .badge-value {
+        margin: 0;
+        color: #166534;
+        font-weight: 700;
+        font-size: 18px;
+    }
+
+    .form-section {
+        margin-bottom: 48px;
+    }
+
+    .section-title {
+        color: var(--text-primary);
+        font-size: 22px;
+        margin: 0 0 28px;
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .section-icon {
+        width: 40px;
+        height: 40px;
+        background: linear-gradient(135deg, var(--primary-light) 0%, #ddd6fe 100%);
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--secondary);
+        font-size: 20px;
+    }
+
+    .form-group {
+        margin-bottom: 28px;
+    }
+
+    .form-label {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 12px;
+        font-weight: 700;
+        color: var(--text-primary);
+        font-size: 15px;
+    }
+
+    .form-label i {
+        color: var(--primary);
+        font-size: 16px;
+    }
+
+    .required {
+        color: var(--error);
+        margin-left: 4px;
+    }
+
+    .form-hint {
+        display: block;
+        margin-bottom: 10px;
+        color: var(--text-secondary);
+        font-size: 13px;
+        font-weight: 500;
+    }
+
+    input[type="text"],
+    input[type="tel"],
+    select,
+    textarea {
+        width: 100%;
+        padding: 16px 20px;
+        border: 2px solid var(--border);
+        border-radius: 14px;
+        font-size: 15px;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        background: white;
+        color: var(--text-primary);
+        font-family: 'Manrope', sans-serif;
+        font-weight: 500;
+    }
+
+    input[type="text"]:focus,
+    input[type="tel"]:focus,
+    select:focus,
+    textarea:focus {
+        outline: none;
+        border-color: var(--primary);
+        box-shadow: 0 0 0 4px rgba(14, 165, 233, 0.1);
+        transform: translateY(-1px);
+    }
+
+    textarea {
+        resize: vertical;
+        min-height: 160px;
+        line-height: 1.6;
+    }
+
+    select {
+        cursor: pointer;
+        appearance: none;
+        background-image: url("data:image/svg+xml,%3Csvg width='12' height='8' viewBox='0 0 12 8' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1.5L6 6.5L11 1.5' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: right 20px center;
+        padding-right: 48px;
+    }
+
+    .form-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 24px;
+    }
+
+    .error-message {
+        color: var(--error);
+        font-size: 14px;
+        margin-top: 10px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-weight: 600;
+    }
+
+    .submit-btn {
+        width: 100%;
+        padding: 20px 32px;
+        background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+        color: white;
+        border: none;
+        border-radius: 16px;
+        font-size: 17px;
+        font-weight: 800;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        box-shadow: 0 8px 28px rgba(14, 165, 233, 0.35);
+        position: relative;
+        overflow: hidden;
+    }
+
+    .submit-btn::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: -100%;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+        transition: left 0.5s;
+    }
+
+    .submit-btn:hover::before {
+        left: 100%;
+    }
+
+    .submit-btn:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 12px 36px rgba(14, 165, 233, 0.45);
+    }
+
+    .submit-btn:active {
+        transform: translateY(-1px);
+    }
+
+    .privacy-notice {
+        margin-top: 48px;
+        padding-top: 32px;
+        border-top: 2px dashed var(--border);
+        text-align: center;
+        color: var(--text-secondary);
+        font-size: 14px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+    }
+
+    @media (max-width: 768px) {
+        .page-container {
+            padding: 32px 16px;
+        }
+
+        .card {
+            padding: 32px 24px;
+        }
+
+        .success-card {
+            padding: 48px 32px;
+        }
+
+        .form-row {
+            grid-template-columns: 1fr;
+        }
+
+        .card-title {
+            font-size: 24px;
+        }
+
+        .success-title {
+            font-size: 26px;
+        }
+    }
+
+    /* Smooth animations for form interactions */
+    .form-group {
+        animation: fadeInUp 0.5s ease backwards;
+    }
+
+    .form-group:nth-child(1) { animation-delay: 0.05s; }
+    .form-group:nth-child(2) { animation-delay: 0.1s; }
+    .form-group:nth-child(3) { animation-delay: 0.15s; }
+    .form-group:nth-child(4) { animation-delay: 0.2s; }
+</style>
+{% endblock %}
+
+{% block content %}
+
+{% if success_message %}
+<div class="success-screen">
+    <div class="success-card">
+        <div class="success-icon">
+            <i class="fas fa-check-circle"></i>
+        </div>
+
+        <h2 class="success-title">
+            Réclamation Soumise avec Succès !
+        </h2>
+
+        <p class="success-message">
+            {{ success_message }}
+        </p>
+
+        <div class="success-actions">
+            <button onclick="goBack()" class="btn-secondary">
+                <i class="fas fa-sign-out-alt"></i>
+                <span>Quitter</span>
+            </button>
+
+            <a href="{% url 'soumettre_reclamation' %}" class="btn-primary">
+                <i class="fas fa-plus-circle"></i>
+                <span>Soumettre une Nouvelle Réclamation</span>
+            </a>
+        </div>
+
+        <p class="privacy-notice">
+            <i class="fas fa-shield-alt"></i>
+            Vos données sont protégées et confidentielles.
+        </p>
+    </div>
+</div>
+{% endif %}
+
+{% if not patient_verified and not success_message %}
+<div class="page-container">
+    <div class="card">
+        <div class="card-header">
+            <div class="card-header-icon">
+                <i class="fas fa-user-check"></i>
+            </div>
+            <h2 class="card-title">Vérification d'Identité</h2>
+        </div>
+
+        {% if error_message %}
+            <div class="alert alert-error">
+                <i class="fas fa-exclamation-circle alert-icon"></i>
+                <span>{{ error_message }}</span>
+            </div>
+        {% endif %}
+
+        <div class="alert alert-info">
+            <i class="fas fa-info-circle alert-icon"></i>
+            <div>
+                <strong>Important :</strong> Veuillez entrer les informations exactes que vous avez fournies lors de votre inscription à l'hôpital.
+            </div>
+        </div>
+
+        <form method="POST">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="verify_patient">
+            
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">
+                        <i class="fas fa-user"></i>
+                        Nom
+                        <span class="required">*</span>
+                    </label>
+                    <input type="text" name="nom" required placeholder="Votre nom de famille" value="{{ nom_submitted|default:'' }}">
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">
+                        <i class="fas fa-user"></i>
+                        Prénom
+                        <span class="required">*</span>
+                    </label>
+                    <input type="text" name="prenom" required placeholder="Votre prénom" value="{{ prenom_submitted|default:'' }}">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">
+                    <i class="fas fa-phone"></i>
+                    Numéro de Téléphone
+                    <span class="required">*</span>
+                </label>
+                <input type="tel" name="telephone" required placeholder="Ex: +222 12 34 56 78" value="{{ telephone_submitted|default:'' }}">
+            </div>
+
+            <button type="submit" class="submit-btn">
+                <i class="fas fa-check-circle"></i>
+                <span>Vérifier Mon Identité</span>
+            </button>
+        </form>
+    </div>
+</div>
+{% endif %}
+
+{% if patient_verified and not success_message %}
+<div class="page-container">
+    <div class="card">
+        <div class="card-header">
+            <div class="card-header-icon">
+                <i class="fas fa-file-medical-alt"></i>
+            </div>
+            <h2 class="card-title">Soumettre une Réclamation</h2>
+        </div>
+
+        <div class="alert alert-success">
+            <div>
+                <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 20px;">
+                    <i class="fas fa-check-circle" style="font-size: 32px; color: var(--success);"></i>
+                    <h3 style="margin: 0; color: #166534; font-size: 20px; font-weight: 800;">Identité Vérifiée</h3>
+                </div>
+                <div class="verified-badge">
+                    <div class="badge-item">
+                        <p class="badge-label">Nom Complet</p>
+                        <p class="badge-value">{{ patient.prenom }} {{ patient.nom }}</p>
+                    </div>
+                    <div class="badge-item">
+                        <p class="badge-label">Téléphone</p>
+                        <p class="badge-value">{{ patient.telephone }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <form method="POST">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="submit_claim">
+            <input type="hidden" name="patient_id" value="{{ patient.id }}">
+            
+            <div class="form-section">
+                <h3 class="section-title">
+                    <div class="section-icon">
+                        <i class="fas fa-clipboard-list"></i>
+                    </div>
+                    Détails de la Réclamation
+                </h3>
+
+                <!-- <div class="form-group">
+                    <label class="form-label">
+                        <i class="fas fa-building"></i>
+                        {{ form.departement_cible.label }}
+                        <span class="required">*</span>
+                    </label>
+                    {{ form.departement_cible }}
+                    {% if form.departement_cible.errors %}
+                        <div class="error-message">
+                            <i class="fas fa-exclamation-circle"></i>
+                            {{ form.departement_cible.errors.0 }}
+                        </div>
+                    {% endif %}
+                </div> -->
+
+
+
+
+                <div class="verified-badge">
+    <div class="badge-item">
+        <p class="badge-label">Nom Complet</p>
+        <p class="badge-value">{{ patient.prenom }} {{ patient.nom }}</p>
+    </div>
+    <div class="badge-item">
+        <p class="badge-label">Téléphone</p>
+        <p class="badge-value">{{ patient.telephone }}</p>
+    </div>
+    <div class="badge-item">
+        <p class="badge-label">Département</p>
+        <p class="badge-value">{{ patient.departement.nom }}</p>
+    </div>
+</div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                <div class="form-group">
+                    <label class="form-label">
+                        <i class="fas fa-tag"></i>
+                        {{ form.type_reclamation.label }}
+                        <span class="required">*</span>
+                    </label>
+                    {{ form.type_reclamation }}
+                    {% if form.type_reclamation.errors %}
+                        <div class="error-message">
+                            <i class="fas fa-exclamation-circle"></i>
+                            {{ form.type_reclamation.errors.0 }}
+                        </div>
+                    {% endif %}
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">
+                        <i class="fas fa-heading"></i>
+                        {{ form.titre.label }}
+                        <span class="required">*</span>
+                    </label>
+                    {{ form.titre }}
+                    {% if form.titre.errors %}
+                        <div class="error-message">
+                            <i class="fas fa-exclamation-circle"></i>
+                            {{ form.titre.errors.0 }}
+                        </div>
+                    {% endif %}
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">
+                        <i class="fas fa-comment-alt"></i>
+                        {{ form.description.label }}
+                        <span class="required">*</span>
+                    </label>
+                    <small class="form-hint">Minimum 50 caractères - Décrivez votre réclamation en détail</small>
+                    {{ form.description }}
+                    {% if form.description.errors %}
+                        <div class="error-message">
+                            <i class="fas fa-exclamation-circle"></i>
+                            {{ form.description.errors.0 }}
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            {% if form.non_field_errors %}
+                <div class="alert alert-error">
+                    <i class="fas fa-exclamation-circle alert-icon"></i>
+                    <span>{{ form.non_field_errors.0 }}</span>
+                </div>
+            {% endif %}
+
+            <button type="submit" class="submit-btn">
+                <i class="fas fa-paper-plane"></i>
+                <span>Soumettre la Réclamation</span>
+            </button>
+
+            <p class="privacy-notice">
+                <i class="fas fa-shield-alt"></i>
+                Vos données sont protégées et confidentielles.
+            </p>
+        </form>
+    </div>
+</div>
+{% endif %}
+
+<script>
+    function goBack() {
+        if (history.length > 1) {
+            history.back();
+        } else {
+            window.location.href = "/";
+        }
+    }
+
+    // Add smooth focus animations
+    document.querySelectorAll('input, select, textarea').forEach(element => {
+        element.addEventListener('focus', function() {
+            this.parentElement.style.transform = 'translateX(4px)';
+            this.parentElement.style.transition = 'transform 0.3s ease';
+        });
+        
+        element.addEventListener('blur', function() {
+            this.parentElement.style.transform = 'translateX(0)';
+        });
+    });
+</script>
+
+{% endblock %} 
+
+
